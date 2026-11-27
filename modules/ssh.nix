@@ -9,6 +9,14 @@ let
       enable = true;
       settings.PasswordAuthentication = false;
       settings.PermitRootLogin = "no";
+      # The only host key sshd generates and offers; sops decrypts with the
+      # same key (secrets.nix).
+      hostKeys = [
+        {
+          path = "/etc/ssh/ssh_host_ed25519_key";
+          type = "ed25519";
+        }
+      ];
     };
   };
 in

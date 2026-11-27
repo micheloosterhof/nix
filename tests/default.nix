@@ -103,6 +103,21 @@ lib.runTests {
     expr = nitrogen.users.users.mich.openssh.authorizedKeys.keyFiles == self.lib.authorizedKeyFiles;
     expected = true;
   };
+  # No RSA anywhere in ssh authentication. keys.nix authorizes every *.pub in
+  # keys/, so one stray file would authorize an RSA key on every host; the
+  # host key list merges across modules and defaults to rsa + ed25519.
+  testNoRsaAuthorizedKeys = {
+    expr = lib.filter (f: lib.hasInfix "ssh-rsa" (builtins.readFile f)) self.lib.authorizedKeyFiles;
+    expected = [ ];
+  };
+  testNitrogenHostKeyTypes = {
+    expr = map (k: k.type) nitrogen.services.openssh.hostKeys;
+    expected = [ "ed25519" ];
+  };
+  testFusionHostKeyTypes = {
+    expr = map (k: k.type) fusion.services.openssh.hostKeys;
+    expected = [ "ed25519" ];
+  };
   # The fusion disko labels must match the mounted filesystems. Only the
   # wiring is asserted here; the assertion itself is enforced when CI builds
   # the toplevels.
