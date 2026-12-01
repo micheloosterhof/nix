@@ -18,6 +18,9 @@ let
 
           # Ships as fast as claude-code does, and stable is as far behind.
           inherit (unstable) codex;
+
+          # Google Antigravity CLI (`agy`); not in stable yet and moves fast.
+          inherit (unstable) antigravity-cli;
         }
       )
     ];

@@ -83,6 +83,7 @@ in
   ]
   ++ (lib.optionals fullTools [
     pkgs.act
+    pkgs.antigravity-cli
     pkgs.asciinema
     pkgs.ast-grep
     pkgs.claude-code
