@@ -264,6 +264,29 @@ in
     ''
   );
 
+  # CryptoTokenKit Secure Enclave identities (sc_auth) are time-limited; warn
+  # on every switch when any identity is expired or within 60 days of expiry
+  # so there is time to roll it across the fleet before lockout.
+  home.activation.ctkExpiry = lib.mkIf isDarwin (
+    lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      warn_days=60
+      now=$(/bin/date +%s)
+      /usr/sbin/sc_auth list-ctk-identities 2>/dev/null | /usr/bin/tail -n +2 | while IFS= read -r line; do
+        [ -n "$line" ] || continue
+        label=$(printf '%s\n' "$line" | /usr/bin/awk '{print $4}')
+        exp_date=$(printf '%s\n' "$line" | /usr/bin/grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' | /usr/bin/tail -n 1)
+        [ -n "$exp_date" ] || continue
+        exp_epoch=$(/bin/date -j -f "%Y-%m-%d" "$exp_date" "+%s" 2>/dev/null) || continue
+        days_left=$(( (exp_epoch - now) / 86400 ))
+        if [ "$days_left" -le 0 ]; then
+          echo "WARNING: Secure Enclave CTK identity '$label' EXPIRED on $exp_date — roll it and update keys/" >&2
+        elif [ "$days_left" -le "$warn_days" ]; then
+          echo "WARNING: Secure Enclave CTK identity '$label' expires on $exp_date ($days_left days left) — roll it and update keys/" >&2
+        fi
+      done || true
+    ''
+  );
+
   #---------------------------------------------------------------------
   # Programs
   #---------------------------------------------------------------------
@@ -316,6 +339,9 @@ in
         # host's root for as long as the session lasts.
         ${lib.concatStringsSep " " fleet} = {
           ForwardAgent = "yes";
+        }
+        // lib.optionalAttrs isDarwin {
+          IdentityFile = "~/.ssh/id_ecdsa_sk_auth_neon";
         };
         # Machines outside the fleet lack ghostty/rex terminfo, so force a
         # terminal type they are guaranteed to know; the fleet installs both
