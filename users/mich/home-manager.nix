@@ -317,9 +317,9 @@ in
         ${lib.concatStringsSep " " fleet} = {
           ForwardAgent = "yes";
         };
-        # Machines outside the fleet lack ghostty's terminfo, so force a
-        # terminal type they are guaranteed to know; the fleet installs
-        # ghostty.terminfo and sees the real TERM.
+        # Machines outside the fleet lack ghostty/rex terminfo, so force a
+        # terminal type they are guaranteed to know; the fleet installs both
+        # (modules/terminfo.nix) and sees the real TERM.
         ${"* " + lib.concatMapStringsSep " " (h: "!" + h) fleet} = {
           SetEnv = {
             TERM = "xterm-256color";
