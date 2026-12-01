@@ -9,6 +9,15 @@ let
       enable = true;
       settings.PasswordAuthentication = false;
       settings.PermitRootLogin = "no";
+      # Keep NixOS's ETM MAC defaults first, and append hmac-sha2-256 so
+      # clients like Rex (which don't advertise -etm MACs) can complete
+      # KEXINIT and negotiate AEAD aes256-gcm@openssh.com.
+      settings.Macs = [
+        "hmac-sha2-512-etm@openssh.com"
+        "hmac-sha2-256-etm@openssh.com"
+        "umac-128-etm@openssh.com"
+        "hmac-sha2-256"
+      ];
       # The only host key sshd generates and offers; sops decrypts with the
       # same key (secrets.nix).
       hostKeys = [
