@@ -554,6 +554,9 @@ style: check against the repo, spec, one commit each) draws from here.
   to boot. Same module also sets `coredump.enable = false` and turns
   `systemd.oomd` on for the root, system and user slices. Three lines,
   straightforwardly right for the VMs and the VPS.
+- **Tailscale split DNS** (self-originated, 2026-12-02) — configure
+  split DNS on the tailnet. Scope still to decide: which domains route to
+  which nameserver.
 
 ## Terminal: ghostty, tmux, less
 
