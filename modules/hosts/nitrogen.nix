@@ -68,6 +68,11 @@
               path = "/etc/ssh/ssh_host_mldsa44_ed25519_key";
               type = "mldsa44-ed25519";
             }
+            {
+              path = "/etc/ssh/ssh_host_rsa_key";
+              type = "rsa";
+              bits = 4096;
+            }
           ];
 
           # Tailscale exit node: tailnet clients can route their internet
