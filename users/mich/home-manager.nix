@@ -345,7 +345,7 @@ in
           ForwardAgent = "yes";
         }
         // lib.optionalAttrs isDarwin {
-          IdentityFile = "~/.ssh/id_ecdsa_sk_auth_neon";
+          IdentityFile = "~/.ssh/id_mldsa44_ed25519";
         };
         # Machines outside the fleet lack ghostty/rex terminfo, so force a
         # terminal type they are guaranteed to know; the fleet installs both
