@@ -66,6 +66,19 @@ let
   darwinHomeDirectory = {
     users.users.mich.home = "/Users/mich";
   };
+
+  # Rex's SSH client does not advertise -etm MACs during KEXINIT even when
+  # negotiating AEAD aes256-gcm@openssh.com, so append hmac-sha2-256 after
+  # NixOS's ETM defaults so Rex can connect across the fleet.
+  # @upstream-issue none
+  rexSshMacs = {
+    services.openssh.settings.Macs = [
+      "hmac-sha2-512-etm@openssh.com"
+      "hmac-sha2-256-etm@openssh.com"
+      "umac-128-etm@openssh.com"
+      "hmac-sha2-256"
+    ];
+  };
 in
 {
   flake.modules.nixos.base.imports = [
@@ -73,6 +86,9 @@ in
     autoOptimiseStore
     gitRefFormat
   ];
+
+  flake.modules.nixos.vm.imports = [ rexSshMacs ];
+  flake.modules.nixos.server.imports = [ rexSshMacs ];
 
   # Containers carry no home-manager, so there is no git config to correct.
   flake.modules.nixos.container.imports = [

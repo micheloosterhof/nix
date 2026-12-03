@@ -103,16 +103,36 @@ lib.runTests {
     expr = nitrogen.users.users.mich.openssh.authorizedKeys.keyFiles == self.lib.authorizedKeyFiles;
     expected = true;
   };
-  # No RSA anywhere in ssh authentication. keys.nix authorizes every *.pub in
-  # keys/, so one stray file would authorize an RSA key on every host; the
-  # host key list merges across modules and defaults to rsa + ed25519.
-  testNoRsaAuthorizedKeys = {
-    expr = lib.filter (f: lib.hasInfix "ssh-rsa" (builtins.readFile f)) self.lib.authorizedKeyFiles;
+  # No RSA < 3072 anywhere in ssh authentication (NSA/CNSA stopgap floor;
+  # RSA-3072+ is permitted as a transitional anchor while moving to ML-DSA).
+  # In OpenSSH wire format, a 3072-bit RSA public key's base64 blob is >= 540
+  # chars (~372 for 2048-bit, ~544 for 3072-bit, ~724 for 4096-bit).
+  testNoWeakRsaAuthorizedKeys = {
+    expr = lib.filter (
+      f:
+      let
+        lines = lib.filter (l: lib.hasPrefix "ssh-rsa " l) (lib.splitString "\n" (builtins.readFile f));
+        isWeak = l: builtins.stringLength (builtins.elemAt (lib.splitString " " l) 1) < 540;
+      in
+      lib.any isWeak lines
+    ) self.lib.authorizedKeyFiles;
     expected = [ ];
   };
-  testNitrogenHostKeyTypes = {
-    expr = map (k: k.type) nitrogen.services.openssh.hostKeys;
-    expected = [ "ed25519" ];
+  testNoWeakRsaHostKeys = {
+    expr = lib.filter (k: k.type == "rsa" && (k.bits or 0) < 3072) (
+      nitrogen.services.openssh.hostKeys ++ fusion.services.openssh.hostKeys
+    );
+    expected = [ ];
+  };
+  testNitrogenPqHostKey = {
+    expr = builtins.elem "mldsa44-ed25519" (map (k: k.type) nitrogen.services.openssh.hostKeys);
+    expected = true;
+  };
+  testNitrogenPqKexOnly = {
+    expr = lib.all (
+      alg: lib.hasPrefix "mlkem" alg || lib.hasPrefix "sntrup" alg
+    ) nitrogen.services.openssh.settings.KexAlgorithms;
+    expected = true;
   };
   testFusionHostKeyTypes = {
     expr = map (k: k.type) fusion.services.openssh.hostKeys;

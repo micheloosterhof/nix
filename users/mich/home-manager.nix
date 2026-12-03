@@ -121,6 +121,10 @@ in
     pkgs.nodejs_24
   ])
   ++ (lib.optionals isDarwin [
+    # OpenSSH 10.6+ ahead of macOS /usr/bin/ssh (10.5p1) for standardized
+    # post-quantum ssh-mldsa44-ed25519 keys and USB FIDO2 (libfido2) support.
+    # /etc/profiles/per-user/mich/bin precedes /usr/bin on PATH.
+    pkgs.openssh
     # programs.gpg is Linux-only here, so provide the gnupg binary on darwin.
     pkgs.gnupg
     # Replaces the brew poppler (pdftotext, pdfinfo, …).
