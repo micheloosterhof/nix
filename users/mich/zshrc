@@ -156,7 +156,9 @@ case $OS in
 linux)
 ;;
 darwin)
-  alias top="/usr/bin/top -o cpu"
+  # /usr/bin/top is setuid root, so macOS ncurses ignores ~/.terminfo and
+  # TERMINFO_DIRS and fails under xterm-rex / xterm-ghostty.
+  alias top="TERM=xterm-256color /usr/bin/top -o cpu"
   alias vlc=/Applications/VLC.app/Contents/MacOS/VLC
   alias rex='/Applications/Rex.app/Contents/Helpers/Rex\ Server.rex/Contents/MacOS/rex'
 ;;
