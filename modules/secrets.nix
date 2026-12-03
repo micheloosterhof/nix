@@ -1,16 +1,17 @@
 # ABOUTME: Secrets for every host via sops-nix: encrypted files in secrets/,
-# ABOUTME: decrypted at activation with the host's SSH host key as age identity.
+# ABOUTME: decrypted at activation with the host's native PQ age identity.
 #
-# Recipients (.sops.yaml): each host's ed25519 host key (ssh-to-age), plus
-# Michel's Secure Enclave identity on neon (age-plugin-se, Touch ID) for
-# editing. YubiKey recovery recipients join via `sops updatekeys` when
-# provisioned. CI never decrypts — encrypted files evaluate fine.
+# Recipients (.sops.yaml): native post-quantum age keys (age1pq1...,
+# ML-KEM-768+X25519) only — ssh-to-age (X25519) and age1se1 (P-256) are
+# non-PQ. Each host keeps its key at /var/lib/sops-nix/key.txt (0600, root).
+# CI never decrypts — encrypted files evaluate fine.
 { inputs, ... }:
 let
-  # The host's existing SSH key is the age identity: zero extra key material
-  # to provision or back up per machine.
+  # Native PQ age key per host (generated with `age-keygen -pq`), replacing
+  # ssh-to-age which only supports non-PQ Ed25519/X25519 SSH host keys.
   hostKeyIdentity = {
-    sops.age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
+    sops.age.keyFile = "/var/lib/sops-nix/key.txt";
+    sops.age.sshKeyPaths = [ ];
   };
 
   # System profile rather than home.packages: `make secrets/restore` unpacks
@@ -49,6 +50,7 @@ in
           environment.systemPackages = [
             pkgs.age-plugin-se
             pkgs.age-plugin-fido2-hmac
+            pkgs.age-plugin-yubikey
           ];
         }
       )

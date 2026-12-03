@@ -424,16 +424,27 @@ lib.runTests {
     expected = true;
   };
 
-  # sops-nix rides in base on every platform; hosts decrypt with their own
-  # SSH host key (no per-host age key material to provision). The paths are
-  # cross-module wiring (openssh config → sops), so guard them.
-  testNitrogenSopsUsesHostKey = {
-    expr = nitrogen.sops.age.sshKeyPaths;
-    expected = [ "/etc/ssh/ssh_host_ed25519_key" ];
+  # sops-nix rides in base on every platform; hosts decrypt with their native
+  # PQ age key file (age1pq1...), not ssh-to-age (non-PQ X25519).
+  testNitrogenSopsUsesPqKeyFile = {
+    expr = {
+      keyFile = nitrogen.sops.age.keyFile;
+      sshKeyPaths = nitrogen.sops.age.sshKeyPaths;
+    };
+    expected = {
+      keyFile = "/var/lib/sops-nix/key.txt";
+      sshKeyPaths = [ ];
+    };
   };
-  testDarwinSopsUsesHostKey = {
-    expr = mac.sops.age.sshKeyPaths;
-    expected = [ "/etc/ssh/ssh_host_ed25519_key" ];
+  testDarwinSopsUsesPqKeyFile = {
+    expr = {
+      keyFile = mac.sops.age.keyFile;
+      sshKeyPaths = mac.sops.age.sshKeyPaths;
+    };
+    expected = {
+      keyFile = "/var/lib/sops-nix/key.txt";
+      sshKeyPaths = [ ];
+    };
   };
   testNitrogenCanarySecret = {
     expr = nitrogen.sops.secrets ? canary;
