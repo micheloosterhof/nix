@@ -30,6 +30,14 @@
       };
     };
 
+    # Podman refuses to start when bind-mount sources don't exist yet.
+    systemd.tmpfiles.rules = [
+      "d /var/lib/openhab 0755 root root -"
+      "d /var/lib/openhab/conf 0755 root root -"
+      "d /var/lib/openhab/userdata 0755 root root -"
+      "d /var/lib/openhab/addons 0755 root root -"
+    ];
+
     # openHAB runs with host networking, so open its UI ports on the host
     # (also reachable over tailscale, which this doesn't cover per-interface).
     networking.firewall.allowedTCPPorts = [

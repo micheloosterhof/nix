@@ -40,15 +40,17 @@
         hardware.cpu.intel.updateMicrocode = true;
         hardware.enableRedistributableFirmware = true;
 
-        # GRUB UEFI keeps the existing /boot (ext2) + /boot/efi (vfat) layout
-        # and leaves Debian's EFI entry intact as a fallback during conversion.
+        # GRUB UEFI keeps the existing /boot (ext2) + /boot/efi (vfat) layout.
+        # efiInstallAsRemovable writes \EFI\BOOT\BOOTX64.EFI so Dell's UEFI
+        # still boots automatically even if CMOS/NVRAM is ever cleared.
         boot.loader.grub = {
           enable = true;
           efiSupport = true;
+          efiInstallAsRemovable = true;
           device = "nodev";
         };
         boot.loader.efi = {
-          canTouchEfiVariables = true;
+          canTouchEfiVariables = false;
           efiSysMountPoint = "/boot/efi";
         };
 
