@@ -34,7 +34,7 @@
 
           # Internet-facing pet server: keep more journal than the server
           # aggregate's 1G default so incidents stay diagnosable.
-          services.journald.extraConfig = "SystemMaxUse=4G";
+          services.journald.settings.Journal.SystemMaxUse = "4G";
 
           # This host's sops secrets, decrypted with its SSH host key at
           # activation. The canary proves the decrypt path end to end; real

@@ -22,7 +22,7 @@
 
       # Cap journal growth: the disks are small and the default cap is 10%
       # of the filesystem. mkDefault so a host can keep more (nitrogen does).
-      services.journald.extraConfig = lib.mkDefault "SystemMaxUse=1G";
+      services.journald.settings.Journal.SystemMaxUse = lib.mkDefault "1G";
 
       # Nothing on a headless server renders text outside the console, so
       # skip fontconfig's /etc/fonts and its cache. No font packages are

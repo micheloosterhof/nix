@@ -55,7 +55,7 @@
 
       # Cap journal growth: the default cap is 10% of the filesystem, a lot
       # of a ~40 GiB virtual disk spent on logs nobody reads.
-      services.journald.extraConfig = "SystemMaxUse=1G";
+      services.journald.settings.Journal.SystemMaxUse = "1G";
 
       # Compressed RAM-backed swap: a big nix build in the guest degrades
       # instead of OOM-killing.

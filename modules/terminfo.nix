@@ -6,7 +6,7 @@ let
   terminfoPackages = pkgs: [
     # Terminfo output only, so TERM=xterm-ghostty resolves locally and over ssh.
     # On darwin, pkgs.ghostty is Linux-only; ghostty-bin carries the same terminfo.
-    (if pkgs.stdenv.isDarwin then pkgs.ghostty-bin.terminfo else pkgs.ghostty.terminfo)
+    (if pkgs.stdenv.hostPlatform.isDarwin then pkgs.ghostty-bin.terminfo else pkgs.ghostty.terminfo)
     # Compiled from `rex terminfo show` so TERM=xterm-rex resolves everywhere.
     (pkgs.callPackage ../packages/rex-terminfo.nix { })
   ];

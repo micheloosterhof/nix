@@ -9,8 +9,8 @@
 }:
 
 let
-  isDarwin = pkgs.stdenv.isDarwin;
-  isLinux = pkgs.stdenv.isLinux;
+  isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
+  isLinux = pkgs.stdenv.hostPlatform.isLinux;
 
   # A graphical session we manage: Linux hosts whose system config turns the
   # GUI capability on. The darwin base forces it off (macOS's own GUI isn't

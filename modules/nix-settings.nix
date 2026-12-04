@@ -82,14 +82,14 @@ let
           automatic = true;
           options = "--delete-older-than 30d";
         }
-        // lib.optionalAttrs pkgs.stdenv.isDarwin {
+        // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
           interval = {
             Weekday = 0;
             Hour = 3;
             Minute = 0;
           };
         }
-        // lib.optionalAttrs pkgs.stdenv.isLinux {
+        // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
           dates = "weekly";
         };
       }
@@ -97,11 +97,11 @@ let
       # compiles (the Linux builder, from-source packages) never compete with
       # interactive work. The option names differ per platform: launchd
       # process type on darwin, CPU/IO scheduling classes on systemd.
-      // lib.optionalAttrs pkgs.stdenv.isDarwin {
+      // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
         daemonProcessType = "Background";
         daemonIOLowPriority = true;
       }
-      // lib.optionalAttrs pkgs.stdenv.isLinux {
+      // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
         daemonCPUSchedPolicy = "idle";
         daemonIOSchedClass = "idle";
         daemonIOSchedPriority = 7;

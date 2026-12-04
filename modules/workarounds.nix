@@ -47,7 +47,7 @@ let
   autoOptimiseStore =
     { pkgs, ... }:
     {
-      nix.settings.auto-optimise-store = pkgs.stdenv.isLinux;
+      nix.settings.auto-optimise-store = pkgs.stdenv.hostPlatform.isLinux;
     };
 
   # jj cannot read the experimental reftable format (git 2.45+), so new repos

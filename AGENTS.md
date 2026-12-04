@@ -61,7 +61,7 @@ push.
 ## Conventions
 
 - **User**: every system uses `mich`.
-- **Two nixpkgs inputs**: `nixpkgs` (stable, currently `nixos-26.05`) and
+- **Two nixpkgs inputs**: `nixpkgs` (stable, currently `nixos-26.11`) and
   `nixpkgs-unstable`. `modules/overlays.nix` cherry-picks a few packages
   from unstable. Prefer stable unless there's a reason.
 - **No channels.** `modules/nix-settings.nix` pins `nix.registry.nixpkgs`

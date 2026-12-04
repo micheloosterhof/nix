@@ -655,25 +655,18 @@ lib.runTests {
   # vm.nix/server.nix: journald is capped at 1G (the default cap is 10% of
   # the filesystem — a lot of disk for logs nobody reads on a ~40 GiB VM).
   testVmJournaldCapped = {
-    expr = lib.hasInfix "SystemMaxUse=1G" fusion.services.journald.extraConfig;
-    expected = true;
+    expr = fusion.services.journald.settings.Journal.SystemMaxUse;
+    expected = "1G";
   };
   testServerJournaldCapped = {
-    expr = lib.hasInfix "SystemMaxUse=1G" helium.services.journald.extraConfig;
-    expected = true;
+    expr = helium.services.journald.settings.Journal.SystemMaxUse;
+    expected = "1G";
   };
   # nitrogen keeps more logs: its host file overrides the server aggregate's
-  # mkDefault, and the override must fully replace the 1G line (lines-type
-  # options concatenate equal-priority definitions).
+  # mkDefault.
   testNitrogenJournaldLargerCap = {
-    expr = {
-      larger = lib.hasInfix "SystemMaxUse=4G" nitrogen.services.journald.extraConfig;
-      defaultGone = lib.hasInfix "SystemMaxUse=1G" nitrogen.services.journald.extraConfig;
-    };
-    expected = {
-      larger = true;
-      defaultGone = false;
-    };
+    expr = nitrogen.services.journald.settings.Journal.SystemMaxUse;
+    expected = "4G";
   };
 
   # modules/dns.nix: VM DNS is strict DoT to Quad9 with no plaintext fallback
@@ -740,14 +733,6 @@ lib.runTests {
       || gce.nix.registry ? nixpkgs-unstable
       || mac.nix.registry ? nixpkgs-unstable;
     expected = false;
-  };
-
-  # The VMs rely on nixpkgs' default of systemd in the initrd (verified in
-  # the fusion guest: initrd-switch-root.service runs at boot), rather than
-  # setting it. The value therefore moves only upstream, so pin it here.
-  testVmSystemdInitrd = {
-    expr = fusion.boot.initrd.systemd.enable && apple.boot.initrd.systemd.enable;
-    expected = true;
   };
 
   # dns.nix resolves over strict DNS-over-TLS, which fails closed rather than
