@@ -1,5 +1,5 @@
 # ABOUTME: helium — bare-metal x86_64 headless server (Intel i5-8500T, 32 GB,
-# ABOUTME: UEFI, nvme). Clean NixOS install; disko owns the disk layout.
+# ABOUTME: UEFI, nvme/LVM). Converted in-place from Debian; keeps existing LVM layout.
 { config, inputs, ... }:
 {
   flake.nixosConfigurations.helium = inputs.nixpkgs.lib.nixosSystem {
@@ -9,8 +9,6 @@
       config.flake.modules.nixos.server
       config.flake.modules.nixos.plex
       config.flake.modules.nixos.openhab
-
-      inputs.disko.nixosModules.disko
 
       ../../users/mich/nixos.nix
 
@@ -28,62 +26,49 @@
         networking.firewall.trustedInterfaces = [ "eno2" ];
       }
 
-      # Hardware (bare-metal Coffee Lake, nvme, UEFI).
-      (
-        { lib, ... }:
-        {
-          boot.initrd.availableKernelModules = [
-            "xhci_pci"
-            "ahci"
-            "nvme"
-            "usbhid"
-            "sd_mod"
-          ];
-          boot.kernelModules = [ "kvm-intel" ];
-          hardware.cpu.intel.updateMicrocode = true;
-          hardware.enableRedistributableFirmware = true;
-
-          boot.loader.systemd-boot.enable = true;
-          boot.loader.efi.canTouchEfiVariables = true;
-        }
-      )
-
-      # Disk: GPT with a 1 GiB ESP and an ext4 root over the whole nvme.
+      # Hardware (bare-metal Coffee Lake, nvme + LVM, UEFI).
       {
-        disko.devices.disk.main = {
-          device = "/dev/nvme0n1";
-          type = "disk";
-          content = {
-            type = "gpt";
-            partitions = {
-              ESP = {
-                size = "1G";
-                type = "EF00";
-                content = {
-                  type = "filesystem";
-                  format = "vfat";
-                  mountpoint = "/boot";
-                  extraArgs = [
-                    "-n"
-                    "ESP"
-                  ];
-                };
-              };
-              root = {
-                size = "100%";
-                content = {
-                  type = "filesystem";
-                  format = "ext4";
-                  mountpoint = "/";
-                  extraArgs = [
-                    "-L"
-                    "nixos"
-                  ];
-                };
-              };
-            };
-          };
+        boot.initrd.availableKernelModules = [
+          "xhci_pci"
+          "ahci"
+          "nvme"
+          "usbhid"
+          "sd_mod"
+        ];
+        boot.initrd.kernelModules = [ "dm-snapshot" ];
+        boot.kernelModules = [ "kvm-intel" ];
+        hardware.cpu.intel.updateMicrocode = true;
+        hardware.enableRedistributableFirmware = true;
+
+        # GRUB UEFI keeps the existing /boot (ext2) + /boot/efi (vfat) layout
+        # and leaves Debian's EFI entry intact as a fallback during conversion.
+        boot.loader.grub = {
+          enable = true;
+          efiSupport = true;
+          device = "nodev";
         };
+        boot.loader.efi = {
+          canTouchEfiVariables = true;
+          efiSysMountPoint = "/boot/efi";
+        };
+
+        fileSystems."/" = {
+          device = "/dev/disk/by-uuid/26cc91f9-8774-4c5a-aafe-95f8bfa78bac";
+          fsType = "ext4";
+        };
+        fileSystems."/boot" = {
+          device = "/dev/disk/by-uuid/1f1ecdbe-db01-4c81-ba34-a93810b0a86a";
+          fsType = "ext2";
+        };
+        fileSystems."/boot/efi" = {
+          device = "/dev/disk/by-uuid/6849-F476";
+          fsType = "vfat";
+          options = [
+            "fmask=0077"
+            "dmask=0077"
+          ];
+        };
+        swapDevices = [ ];
       }
 
       { config._module.args = { inherit inputs; }; }
