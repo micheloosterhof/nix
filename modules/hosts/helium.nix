@@ -24,6 +24,17 @@
         # helium is a home-automation hub on the trusted home LAN, so trust that
         # interface wholesale; the kernel hardening still applies.
         networking.firewall.trustedInterfaces = [ "eno2" ];
+
+        # NixOS's plex unit sets ProtectHome=true, hiding /home. Mount /home as
+        # a tmpfs and expose only the media directories read-only so plex never
+        # sees ~/.ssh or other dotfiles.
+        systemd.services.plex.serviceConfig = {
+          ProtectHome = inputs.nixpkgs.lib.mkForce "tmpfs";
+          BindReadOnlyPaths = [
+            "/home/mich/Movies"
+            "/home/mich/TV"
+          ];
+        };
       }
 
       # Hardware (bare-metal Coffee Lake, nvme + LVM, UEFI).
