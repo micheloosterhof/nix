@@ -337,6 +337,16 @@ in
           User = "mich";
           IdentityFile = "~/.ssh/id_ed25519";
         };
+        # Pin GitHub to hybrid PQ KEX and RSA host/client keys (avoiding
+        # 256-bit ECC until GitHub supports ssh-mldsa44-ed25519).
+        "github.com" = {
+          KexAlgorithms = "mlkem768x25519-sha256,sntrup761x25519-sha512";
+          HostKeyAlgorithms = "rsa-sha2-512,rsa-sha2-256";
+        }
+        // lib.optionalAttrs isDarwin {
+          IdentityFile = "~/.ssh/id_rsa_github";
+          IdentitiesOnly = "yes";
+        };
         # Fleet hosts get agent forwarding so sudo there can authenticate
         # against the local agent (pam_rssh). Scoped to owned machines and
         # the tailnet, never "*": a forwarded socket is usable by the remote
