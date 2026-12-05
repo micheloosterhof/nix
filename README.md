@@ -41,10 +41,16 @@ make vm/launch
 open ~/Virtual\ Machines.localized/dev.vmwarevm
 ```
 
-First boot autologins to `mich` in i3, accepts your ed25519 key for SSH,
+First boot autologins to `mich` in i3, accepts the SSH keys in `keys/`,
 sets hostname `dev`. For ongoing updates from inside the VM: `make switch`.
 
 ### Servers
+
+Ongoing deploys (copy → test → switch):
+
+```
+make remote/deploy NIXNAME=<host>
+```
 
 Fresh installs go through nixos-anywhere + disko:
 

@@ -58,7 +58,7 @@ nixpkgs' `vmware-image.nix` module) and drops it into
 `~/Virtual Machines.localized/$(VM_NAME).vmwarevm/`, copying
 `modules/hosts/dev.vmx` in as the `.vmx` template only if one isn't already
 there (manual Fusion-side edits survive). First boot comes up configured:
-i3 autologin as `mich`, ed25519 key authorized, hostname `dev`. Ongoing
+i3 autologin as `mich`, SSH keys in `keys/` authorized, hostname `dev`. Ongoing
 updates inside the VM go through `make switch`.
 
 `make vm/image` builds the VMDK alone and prints its `/nix/store` path.
@@ -144,6 +144,22 @@ but keeps the host firewall on.
 Scheduled hygiene is built into every host: weekly GC keeping 30 days of
 generations, weekly store optimise, and weekly stale-gcroot cleanup
 (`modules/nix-settings.nix`, `modules/gc-roots.nix`).
+
+## Cryptography & secrets
+
+- **SSH** (`modules/ssh.nix`): all NixOS hosts require hybrid post-quantum key
+  exchange (`mlkem768x25519-sha256`, `mlkem768nistp256-sha256`, `sntrup761*`)
+  and offer `mldsa44-ed25519` + `rsa-4096` host keys. `neon` installs
+  `pkgs.openssh` (`10.6+`) ahead of macOS `/usr/bin/ssh` for standardized
+  `ssh-mldsa44-ed25519` support. Transitional non-PQ compatibility items
+  (Rex's `hmac-sha2-256` MAC, `ssh-auth-neon` P-256 key, `ed25519` host key)
+  live in `modules/workarounds.nix` for clean removal later.
+- **sops / age** (`modules/secrets.nix`, `.sops.yaml`): uses native
+  post-quantum `age1pq1…` (`ML-KEM-768+X25519`) recipients only — no
+  `ssh-to-age` or P-256 recipients. Each host decrypts with
+  `/var/lib/sops-nix/key.txt` (`0600`, root, generated via `age-keygen -pq`);
+  `neon` edits via `~/.config/sops/age/keys.txt`. After changing `.sops.yaml`,
+  re-encrypt with `sops updatekeys secrets/*.yaml`.
 
 ## Validation
 
