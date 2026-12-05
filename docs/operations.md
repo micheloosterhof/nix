@@ -20,18 +20,19 @@ reboot advisable (`modules/needs-reboot.nix`).
 
 ## Remote hosts
 
-The `vm/*` targets work for any ssh-reachable NixOS host — the VMs, helium,
-nitrogen — despite the prefix. They are parameterized by environment variables
-(pass them on the command line or export them):
+The `remote/*` targets work for any ssh-reachable NixOS host — the VMs,
+helium, nitrogen. They are parameterized by environment variables (pass them
+on the command line or export them):
 
-- `NIXNAME` — the nixosConfiguration to build (default `vm-aarch64-fusion`)
-- `NIXADDR` — the host's address
-- `NIXPORT` — ssh port (default 22)
+- `NIXNAME` — the nixosConfiguration to build (required for build/switch targets)
+- `NIXADDR` — the host's address (defaults to `NIXNAME` for `~/.ssh/config` aliases like `nitrogen` and `helium`)
+- `NIXPORT` — ssh port (optional; defaults to `~/.ssh/config`, or 22)
 - `NIXUSER` — ssh user (default `mich`)
 
 | Target | Purpose |
 |---|---|
-| `make remote/copy` | rsync this repo into the remote host at `/nix-config` (`--delete`: stale files would be auto-imported by import-tree and break evaluation) |
+| `make remote/deploy NIXNAME=<host>` | copy → test → switch in one command |
+| `make remote/copy` | rsync this repo into the remote host at `/nix-config` (`--delete` + `.gitignore` excludes) |
 | `make remote/test` | `nixos-rebuild test` on the remote host — no boot entry, so a config that kills the network is survivable by a console reboot |
 | `make remote/switch` | `nixos-rebuild switch` on the remote host (`remote/copy` first) |
 | `make remote/secrets` | rsync `~/.gnupg` and `~/.ssh` to the remote host |

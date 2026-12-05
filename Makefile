@@ -1,6 +1,9 @@
-# Connectivity info for a remote host (VM, bare metal, or cloud)
+# Connectivity info for a remote host (VM, bare metal, or cloud).
+# NIXADDR defaults to NIXNAME when NIXNAME is passed explicitly (for
+# ~/.ssh/config aliases like nitrogen and helium). NIXPORT is optional; when
+# unset, ssh uses the port from ~/.ssh/config (or 22).
 NIXADDR ?= unset
-NIXPORT ?= 22
+NIXPORT ?=
 NIXUSER ?= mich
 
 # Get the path to this Makefile and directory
@@ -13,6 +16,17 @@ UNAME := $(shell uname)
 # remote/* targets (any ssh-reachable host: the VMs, helium, nitrogen).
 NIXNAME ?= vm-aarch64-fusion
 
+# Resolve the target address: explicit NIXADDR wins, otherwise fall back to
+# an explicitly passed NIXNAME so `make remote/deploy NIXNAME=nitrogen` works
+# without repeating NIXADDR.
+ifneq ($(NIXADDR),unset)
+  REMOTE_ADDR := $(NIXADDR)
+else ifneq ($(origin NIXNAME),file)
+  REMOTE_ADDR := $(NIXNAME)
+else
+  REMOTE_ADDR := unset
+endif
+
 # LOCAL_NAME identifies the config for the LOCAL host's switch/test targets.
 # On Darwin we always rebuild neon regardless of what NIXNAME is set to for
 # the remote host workflow.
@@ -22,9 +36,11 @@ else
   LOCAL_NAME := $(NIXNAME)
 endif
 
-# SSH options that are used. These aren't meant to be overridden but are
-# reused a lot so we just store them up here.
-SSH_OPTIONS=-o PubkeyAuthentication=yes -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no
+# SSH command for established remote hosts: respects ~/.ssh/config (host
+# aliases, ports, ControlMaster) and ~/.ssh/known_hosts (real host-key checks).
+SSH_PORT_OPT := $(if $(NIXPORT),-p$(NIXPORT),)
+SSH_CMD := ssh -o PubkeyAuthentication=yes $(SSH_PORT_OPT)
+PROVISION_PORT := $(or $(NIXPORT),22)
 
 .PHONY: help
 help: ## Show this help
@@ -174,12 +190,12 @@ secrets/restore: ## Decrypt backup.tar.gz.age back into ~
 	chmod 600 $(HOME)/.ssh/* || true
 	chmod 700 $(HOME)/.gnupg/* || true
 
-# Every remote/* target refuses to run against the NIXADDR placeholder;
-# a stale or forgotten NIXADDR must fail here, not on the wrong machine.
+# Every remote/* target refuses to run against the unset placeholder;
+# a stale or forgotten target must fail here, not on the wrong machine.
 .PHONY: remote/check-addr
 remote/check-addr:
-	@test "$(NIXADDR)" != "unset" || { \
-		echo "error: NIXADDR is not set; pass NIXADDR=<host>"; exit 1; }
+	@test "$(REMOTE_ADDR)" != "unset" || { \
+		echo "error: NIXADDR/NIXNAME is not set; pass NIXNAME=<host> (or NIXADDR=<host>)"; exit 1; }
 
 # Targets that build and activate a config refuse the NIXNAME default, so
 # a forgotten NIXNAME can't build (or switch to) vm-aarch64-fusion on
@@ -200,43 +216,46 @@ remote/provision: remote/check-addr ## Install NixOS onto a remote host via nixo
 	@test "$(origin NIXNAME)" = "command line" || { \
 		echo "error: remote/provision ERASES the target's disks;"; \
 		echo "       pass NIXNAME=<host> explicitly (the default is not accepted here)"; exit 1; }
-	@echo "Provisioning root@$(NIXADDR) as $(NIXNAME): disks will be repartitioned per its disko spec."
+	@echo "Provisioning root@$(REMOTE_ADDR) as $(NIXNAME): disks will be repartitioned per its disko spec."
 	nix run github:nix-community/nixos-anywhere -- \
 		--flake ".#$(NIXNAME)" \
-		--ssh-port $(NIXPORT) \
-		root@$(NIXADDR)
+		--ssh-port $(PROVISION_PORT) \
+		root@$(REMOTE_ADDR)
 
 # copy our secrets into the remote host
 .PHONY: remote/secrets
 remote/secrets: remote/check-addr ## rsync ~/.gnupg and ~/.ssh to the remote host
 	# GPG keyring
-	rsync -av -e 'ssh $(SSH_OPTIONS)' \
+	rsync -av -e '$(SSH_CMD)' \
 		--exclude='.#*' \
 		--exclude='S.*' \
 		--exclude='*.conf' \
-		$(HOME)/.gnupg/ $(NIXUSER)@$(NIXADDR):~/.gnupg
+		$(HOME)/.gnupg/ $(NIXUSER)@$(REMOTE_ADDR):~/.gnupg
 	# SSH keys
-	rsync -av -e 'ssh $(SSH_OPTIONS)' \
+	rsync -av -e '$(SSH_CMD)' \
 		--exclude='environment' \
-		$(HOME)/.ssh/ $(NIXUSER)@$(NIXADDR):~/.ssh
+		$(HOME)/.ssh/ $(NIXUSER)@$(REMOTE_ADDR):~/.ssh
 
 # copy the Nix configurations into the remote host. --delete keeps /nix-config an
 # exact mirror: stale files from earlier copies would otherwise be
-# auto-imported by import-tree and break evaluation.
+# auto-imported by import-tree and break evaluation. --exclude-from=.gitignore
+# skips local build symlinks (.treefmt, result) and local-only files (.envrc,
+# .DS_Store) that don't belong on the target.
 .PHONY: remote/copy
 remote/copy: remote/check-addr ## rsync this repo into the remote host at /nix-config
-	rsync -av --delete -e 'ssh $(SSH_OPTIONS) -p$(NIXPORT)' \
+	rsync -av --delete -e '$(SSH_CMD)' \
 		--exclude='.git/' \
 		--exclude='.jj/' \
+		--exclude-from=$(MAKEFILE_DIR)/.gitignore \
 		--rsync-path="sudo rsync" \
-		$(MAKEFILE_DIR)/ $(NIXUSER)@$(NIXADDR):/nix-config
+		$(MAKEFILE_DIR)/ $(NIXUSER)@$(REMOTE_ADDR):/nix-config
 
 # run the nixos-rebuild switch command. This does NOT copy files so you
 # have to run remote/copy before.
 .PHONY: remote/switch
 remote/switch: remote/check-addr remote/check-name ## Run nixos-rebuild switch on the remote host (remote/copy first)
-	ssh $(SSH_OPTIONS) -p$(NIXPORT) $(NIXUSER)@$(NIXADDR) " \
-                sudo NIXPKGS_ALLOW_UNSUPPORTED_SYSTEM=1 nixos-rebuild switch --flake \"/nix-config#${NIXNAME}\" \
+	$(SSH_CMD) $(NIXUSER)@$(REMOTE_ADDR) " \
+		sudo NIXPKGS_ALLOW_UNSUPPORTED_SYSTEM=1 nixos-rebuild switch --flake \"/nix-config#${NIXNAME}\" \
 	"
 
 # Activate without a boot entry: if the new config kills the network, a
@@ -244,9 +263,12 @@ remote/switch: remote/check-addr remote/check-name ## Run nixos-rebuild switch o
 # remote/switch on hosts where a bad switch means a trip to the console.
 .PHONY: remote/test
 remote/test: remote/check-addr remote/check-name ## Run nixos-rebuild test on the remote host (no boot entry; remote/copy first)
-	ssh $(SSH_OPTIONS) -p$(NIXPORT) $(NIXUSER)@$(NIXADDR) " \
-                sudo NIXPKGS_ALLOW_UNSUPPORTED_SYSTEM=1 nixos-rebuild test --flake \"/nix-config#${NIXNAME}\" \
+	$(SSH_CMD) $(NIXUSER)@$(REMOTE_ADDR) " \
+		sudo NIXPKGS_ALLOW_UNSUPPORTED_SYSTEM=1 nixos-rebuild test --flake \"/nix-config#${NIXNAME}\" \
 	"
+
+.PHONY: remote/deploy
+remote/deploy: remote/copy remote/test remote/switch ## Copy, test, and switch a remote host (NIXNAME=<host>)
 
 # Build the VMware VMDK and print its /nix/store path. No `result`
 # symlink (--no-link), so old builds GC automatically without manual
