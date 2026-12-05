@@ -118,25 +118,50 @@ lib.runTests {
     ) self.lib.authorizedKeyFiles;
     expected = [ ];
   };
+  testNoP256InKeysDir = {
+    expr = lib.filter (f: lib.hasInfix "nistp256" (builtins.readFile f)) self.lib.authorizedKeyFiles;
+    expected = [ ];
+  };
   testNoWeakRsaHostKeys = {
     expr = lib.filter (k: k.type == "rsa" && (k.bits or 0) < 3072) (
-      nitrogen.services.openssh.hostKeys ++ fusion.services.openssh.hostKeys
+      nitrogen.services.openssh.hostKeys
+      ++ helium.services.openssh.hostKeys
+      ++ fusion.services.openssh.hostKeys
     );
     expected = [ ];
   };
-  testNitrogenPqHostKey = {
-    expr = builtins.elem "mldsa44-ed25519" (map (k: k.type) nitrogen.services.openssh.hostKeys);
+  testFleetPqHostKeys = {
+    expr =
+      lib.all
+        (
+          cfg:
+          let
+            types = map (k: k.type) cfg.services.openssh.hostKeys;
+          in
+          builtins.elem "mldsa44-ed25519" types && builtins.elem "rsa" types
+        )
+        [
+          nitrogen
+          helium
+          fusion
+        ];
     expected = true;
   };
-  testNitrogenPqKexOnly = {
-    expr = lib.all (
-      alg: lib.hasPrefix "mlkem" alg || lib.hasPrefix "sntrup" alg
-    ) nitrogen.services.openssh.settings.KexAlgorithms;
+  testFleetPqKexOnly = {
+    expr =
+      lib.all
+        (
+          cfg:
+          lib.all (
+            alg: lib.hasPrefix "mlkem" alg || lib.hasPrefix "sntrup" alg
+          ) cfg.services.openssh.settings.KexAlgorithms
+        )
+        [
+          nitrogen
+          helium
+          fusion
+        ];
     expected = true;
-  };
-  testFusionHostKeyTypes = {
-    expr = map (k: k.type) fusion.services.openssh.hostKeys;
-    expected = [ "ed25519" ];
   };
   # The fusion disko labels must match the mounted filesystems. Only the
   # wiring is asserted here; the assertion itself is enforced when CI builds

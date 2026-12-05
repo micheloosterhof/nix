@@ -9,13 +9,25 @@ let
       enable = true;
       settings.PasswordAuthentication = false;
       settings.PermitRootLogin = "no";
-      # Host key sshd generates and offers; sops also decrypts with this key
-      # (secrets.nix) until migrated to native age1pq1... identities.
-      # Hosts migrating to post-quantum SSH merge mldsa44-ed25519 alongside.
+      # Post-quantum hybrid key exchange only (no classical 256-bit ECC / DH
+      # fallback, per Dec 2026 NSA/CNSA guidance against HNDL).
+      settings.KexAlgorithms = [
+        "mlkem768x25519-sha256"
+        "mlkem768nistp256-sha256"
+        "sntrup761x25519-sha512"
+        "sntrup761x25519-sha512@openssh.com"
+      ];
+      # Post-quantum hybrid host key (OpenSSH 10.6+) plus RSA-4096 as the
+      # transitional stopgap for clients without ML-DSA support yet.
       hostKeys = [
         {
-          path = "/etc/ssh/ssh_host_ed25519_key";
-          type = "ed25519";
+          path = "/etc/ssh/ssh_host_mldsa44_ed25519_key";
+          type = "mldsa44-ed25519";
+        }
+        {
+          path = "/etc/ssh/ssh_host_rsa_key";
+          type = "rsa";
+          bits = 4096;
         }
       ];
     };

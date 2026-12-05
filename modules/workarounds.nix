@@ -79,6 +79,30 @@ let
       "hmac-sha2-256"
     ];
   };
+
+  # Transitional P-256 Apple Secure Enclave key (ssh-auth-neon): Apple's
+  # Secure Enclave only supports P-256 (flagged by Dec 2026 NSA advisory).
+  # Kept here rather than keys/ so removing this block retires it cleanly
+  # across all hosts once Touch ID / hardware ML-DSA is available.
+  # @upstream-issue none
+  legacyP256AuthorizedKey = {
+    users.users.mich.openssh.authorizedKeys.keys = [
+      "sk-ecdsa-sha2-nistp256@openssh.com AAAAInNrLWVjZHNhLXNoYTItbmlzdHAyNTZAb3BlbnNzaC5jb20AAAAIbmlzdHAyNTYAAABBBPTCUxf1GlfX0+6cHhQrsG/14ugNMB1GPlt29iyQCiLD1HI6P5OwcMRn+nSToia/XOLAPV7w1PRMYi3cD6xv6PMAAAAEc3NoOg== ssh-auth-neon"
+    ];
+  };
+
+  # Transitional Ed25519 host key kept alongside mldsa44-ed25519 + rsa-4096
+  # while clients update known_hosts; delete this block to drop 256-bit ECC
+  # host keys from sshd fleet-wide.
+  # @upstream-issue none
+  legacyEd25519HostKey = {
+    services.openssh.hostKeys = [
+      {
+        path = "/etc/ssh/ssh_host_ed25519_key";
+        type = "ed25519";
+      }
+    ];
+  };
 in
 {
   flake.modules.nixos.base.imports = [
@@ -87,8 +111,16 @@ in
     gitRefFormat
   ];
 
-  flake.modules.nixos.vm.imports = [ rexSshMacs ];
-  flake.modules.nixos.server.imports = [ rexSshMacs ];
+  flake.modules.nixos.vm.imports = [
+    rexSshMacs
+    legacyP256AuthorizedKey
+    legacyEd25519HostKey
+  ];
+  flake.modules.nixos.server.imports = [
+    rexSshMacs
+    legacyP256AuthorizedKey
+    legacyEd25519HostKey
+  ];
 
   # Containers carry no home-manager, so there is no git config to correct.
   flake.modules.nixos.container.imports = [

@@ -47,6 +47,7 @@
           enable = true;
           efiSupport = true;
           efiInstallAsRemovable = true;
+          configurationLimit = 5;
           device = "nodev";
         };
         boot.loader.efi = {

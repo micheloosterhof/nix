@@ -54,27 +54,6 @@
           # (verified by on-box tcpdump), which is why oxygen used 3333 too.
           services.openssh.ports = [ 3333 ];
 
-          # Post-quantum SSH: require hybrid PQ key exchange (no classical
-          # 256-bit ECC / DH fallback) and add an ssh-mldsa44-ed25519 host key
-          # alongside the existing ed25519 key while clients migrate.
-          services.openssh.settings.KexAlgorithms = [
-            "mlkem768x25519-sha256"
-            "mlkem768nistp256-sha256"
-            "sntrup761x25519-sha512"
-            "sntrup761x25519-sha512@openssh.com"
-          ];
-          services.openssh.hostKeys = [
-            {
-              path = "/etc/ssh/ssh_host_mldsa44_ed25519_key";
-              type = "mldsa44-ed25519";
-            }
-            {
-              path = "/etc/ssh/ssh_host_rsa_key";
-              type = "rsa";
-              bits = 4096;
-            }
-          ];
-
           # Tailscale exit node: tailnet clients can route their internet
           # traffic out through this box. "server" turns on the kernel
           # forwarding sysctls; the set-flag is re-applied by tailscaled-set
