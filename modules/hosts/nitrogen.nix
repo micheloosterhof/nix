@@ -8,7 +8,6 @@
       config.flake.modules.nixos.base
       config.flake.modules.nixos.server
       config.flake.modules.nixos.golink
-      config.flake.modules.nixos.rex
 
       inputs.disko.nixosModules.disko
 

@@ -1,8 +1,8 @@
-# ABOUTME: Personal Rex server for mich over SSH (local 0600 Unix socket, no
-# ABOUTME: network listeners or Tailscale login): exposed as flake.modules.nixos.rex.
+# ABOUTME: Personal Rex server for mich on every server host, over SSH only
+# ABOUTME: (local 0600 Unix socket, no direct network or Tailscale listeners).
 { inputs, ... }:
 {
-  flake.modules.nixos.rex = {
+  flake.modules.nixos.server = {
     # Keep mich's systemd user manager (and therefore the personal rex server)
     # running at boot and across SSH disconnects/logouts.
     users.users.mich.linger = true;
@@ -11,7 +11,7 @@
       imports = [ inputs.rex.homeManagerModules.default ];
 
       # Personal Rex server as a systemd user unit; clients connect over SSH
-      # (ssh://mich@nitrogen:3333) using normal SSH keys.
+      # (ssh://mich@<host>) using normal SSH keys. No extraListen / Tailscale.
       services.rex.enable = true;
 
       # modules/terminfo.nix installs xterm-rex system-wide and
