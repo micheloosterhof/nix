@@ -121,10 +121,6 @@ in
     pkgs.nodejs_24
   ])
   ++ (lib.optionals isDarwin [
-    # OpenSSH 10.6+ ahead of macOS /usr/bin/ssh (10.5p1) for standardized
-    # post-quantum ssh-mldsa44-ed25519 keys and USB FIDO2 (libfido2) support.
-    # /etc/profiles/per-user/mich/bin precedes /usr/bin on PATH.
-    pkgs.openssh
     # programs.gpg is Linux-only here, so provide the gnupg binary on darwin.
     pkgs.gnupg
     # Replaces the brew poppler (pdftotext, pdfinfo, …).
@@ -328,9 +324,13 @@ in
           ControlPersist = "yes";
         }
         # Sign with Secure Enclave-backed (sk-type) keys via the system
-        # provider. Only consulted for sk keys; other key types unaffected.
+        # provider, and force mlkem768x25519-sha256 ahead of Apple's
+        # /etc/ssh/crypto.conf (which demotes ML-KEM below P-256) for anything
+        # invoking /usr/bin/ssh directly. Retire the KexAlgorithms override
+        # once Apple drops the P-256 preference from /etc/ssh/crypto.conf.
         // lib.optionalAttrs isDarwin {
           SecurityKeyProvider = "/usr/lib/ssh-keychain.dylib";
+          KexAlgorithms = "^mlkem768x25519-sha256";
         };
         dev = {
           HostName = "192.168.85.146";

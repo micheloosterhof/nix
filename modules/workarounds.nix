@@ -67,6 +67,19 @@ let
     users.users.mich.home = "/Users/mich";
   };
 
+  # macOS /usr/bin/ssh (10.5p1) only knows the pre-standardization name
+  # `ssh-mldsa44-ed25519@openssh.com`, so it cannot talk ML-DSA to the NixOS
+  # fleet (OpenSSH 10.6p2, standardized `ssh-mldsa44-ed25519`). Put nixpkgs'
+  # OpenSSH ahead of /usr/bin on PATH until macOS ships OpenSSH 10.6+.
+  # Retire when `/usr/bin/ssh -Q key` lists `ssh-mldsa44-ed25519` (without
+  # the `@openssh.com` suffix).
+  # @upstream-issue none
+  darwinOpenssh =
+    { pkgs, ... }:
+    {
+      home-manager.users.mich.home.packages = [ pkgs.openssh ];
+    };
+
   # Rex's SSH client does not advertise -etm MACs during KEXINIT even when
   # negotiating AEAD aes256-gcm@openssh.com, so append hmac-sha2-256 after
   # NixOS's ETM defaults so Rex can connect across the fleet.
@@ -133,6 +146,7 @@ in
     autoOptimiseStore
     gitRefFormat
     darwinHomeDirectory
+    darwinOpenssh
   ];
 
   # UTM offers the guest no hardware acceleration, so GL renders in software.
