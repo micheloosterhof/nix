@@ -12,30 +12,42 @@
 
       ../../users/mich/nixos.nix
 
-      {
-        my.profile = "server";
-        networking.hostName = "helium";
-        my.hostnameGuard = true;
-        # Onboard NIC.
-        networking.interfaces.eno2.useDHCP = true;
+      (
+        { config, ... }:
+        {
+          my.profile = "server";
+          networking.hostName = "helium";
+          my.hostnameGuard = true;
+          # Onboard NIC.
+          networking.interfaces.eno2.useDHCP = true;
 
-        # openHAB discovers devices over multicast (mDNS 5353, SSDP/UPnP 1900)
-        # and binds many random UDP ports that can't be enumerated for rules.
-        # helium is a home-automation hub on the trusted home LAN, so trust that
-        # interface wholesale; the kernel hardening still applies.
-        networking.firewall.trustedInterfaces = [ "eno2" ];
+          # openHAB discovers devices over multicast (mDNS 5353, SSDP/UPnP 1900)
+          # and binds many random UDP ports that can't be enumerated for rules.
+          # helium is a home-automation hub on the trusted home LAN, so trust that
+          # interface wholesale; the kernel hardening still applies.
+          networking.firewall.trustedInterfaces = [ "eno2" ];
 
-        # NixOS's plex unit sets ProtectHome=true, hiding /home. Mount /home as
-        # a tmpfs and expose only the media directories read-only so plex never
-        # sees ~/.ssh or other dotfiles.
-        systemd.services.plex.serviceConfig = {
-          ProtectHome = inputs.nixpkgs.lib.mkForce "tmpfs";
-          BindReadOnlyPaths = [
-            "/home/mich/Movies"
-            "/home/mich/TV"
-          ];
-        };
-      }
+          # This host's sops secrets, decrypted with /var/lib/sops-nix/key.txt
+          # (native PQ age1pq1...). Replaces the committed console password hash
+          # in users/mich/nixos.nix.
+          sops.defaultSopsFile = ../../secrets/helium.yaml;
+          sops.secrets.canary = { };
+          sops.secrets."mich/hashedPassword".neededForUsers = true;
+          users.users.mich.hashedPasswordFile = config.sops.secrets."mich/hashedPassword".path;
+          users.users.mich.hashedPassword = inputs.nixpkgs.lib.mkForce null;
+
+          # NixOS's plex unit sets ProtectHome=true, hiding /home. Mount /home as
+          # a tmpfs and expose only the media directories read-only so plex never
+          # sees ~/.ssh or other dotfiles.
+          systemd.services.plex.serviceConfig = {
+            ProtectHome = inputs.nixpkgs.lib.mkForce "tmpfs";
+            BindReadOnlyPaths = [
+              "/home/mich/Movies"
+              "/home/mich/TV"
+            ];
+          };
+        }
+      )
 
       # Hardware (bare-metal Coffee Lake, nvme + LVM, UEFI).
       {
