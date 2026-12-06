@@ -1174,6 +1174,16 @@ private-repo-as-input, Bitwarden passwordCommand — were removed in the
 
 ## Unblocked queue (decision made — pick and implement)
 
+- **Use helium's discrete TPM 2.0** (self-originated 2026-12-06; OptiPlex
+  5060 has a Nuvoton TPM 2.0 at `/dev/tpm0` + `/dev/tpmrm0`). Do *not* use
+  `age1tpm1…` directly as a sops recipient (non-PQ P-256). Instead, use
+  it for local hardware-bound symmetric sealing:
+  - Seal `/var/lib/sops-nix/key.txt` (helium's PQ `age1pq1…` key) to the
+    TPM via `systemd-creds encrypt --with-key=tpm2` (AES-256-GCM, PQ-safe)
+    and unseal at boot before `sops-install-secrets`, and/or
+  - Pair with LUKS2 full-disk encryption auto-unlock
+    (`systemd-cryptenroll --tpm2-device=auto`) + Secure Boot (Lanzaboote)
+    when/if helium is ever re-partitioned.
 - **Tailscale auto-join for turnkey substrates** (reshaped 2026-09-05
   from "auto-join on first boot"). No custom boot service: upstream
   `services.tailscale.authKeyFile` already ships a tailscaled-autoconnect
