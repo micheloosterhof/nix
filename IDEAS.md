@@ -1628,6 +1628,26 @@ domain) is the one DR item that can't be solved by redeploying.
 
 ## Deploy and provisioning
 
+- **Gated, self-verifying `autodeploy` for `nitrogen`/`helium`**
+  (ominit/dotfiles `modules/autodeploy/`) — timer-driven pull deploy from
+  `main` with three safety layers worth testing: embeds
+  `autodeploy-source.json` (`rev`, `dirtyRev`, `narHash`) in
+  `/run/current-system` to auto-pause whenever a host runs a dirty or
+  non-`main` build; parses `switch-to-configuration dry-activate`
+  (`would (stop|restart) the following units:`) to run unit-scoped busy
+  gates (e.g. active non-idle `pts/` sessions); and activates with `test`,
+  polls health checks (`sshd`, VPN), and only promotes to the boot
+  profile once healthy. Pairs cleanly with `modules/provenance.nix`.
+- **`dry-activate` pre-switch preview** (ominit/dotfiles
+  `modules/autodeploy/autodeploy.nu`) — standalone test of
+  `switch-to-configuration dry-activate` (or `nixos-rebuild
+  dry-activate`) to preview stopped/restarted units before switching;
+  useful both interactively and as the gate input for `autodeploy`.
+- **`nixos-facter` host recon (don't integrate yet)** (ominit/dotfiles
+  `hosts/*/facter.json`) — run `nixos-facter` read-only across `helium`,
+  `nitrogen`, and the VMs to audit hand-written `modules/hosts/*.nix`
+  against actual detected hardware, drivers, and quirks before deciding
+  whether to adopt `hardware.facter.reportPath`.
 - **Bootstrap darwin configurations** (malob `darwinConfigurations
   .bootstrap-arm`) — a minimal config as a first-activation target on a
   fresh Mac. Our equivalent gotcha (first activation must use the
@@ -1789,6 +1809,16 @@ domain) is the one DR item that can't be solved by redeploying.
 
 ## Caching and builders
 
+- **Self-hosted Nix CI (`nixbot` + `harmonia`) and Blaze+Nix**
+  (ominit/dotfiles `hosts/mayohiga/services/nixbot.nix`, `harmonia.nix`,
+  `parts/ci.nix`) — `mic92/nixbot` as a GitHub App building `checks`
+  (with merge-queue GC roots) served via `services.harmonia`. Parked for
+  later; also keep an eye on combining Blaze with Nix.
+- **Local binary cache multiplexer (`ncro`)** (ominit/dotfiles
+  `modules/ncro.nix`, `manic-systems/ncro`) — socket-activated local
+  proxy on `127.0.0.1:17890` fanning out to multiple upstreams behind a
+  single `nix.settings.substituters` entry to avoid slow sequential
+  fallback.
 - **OrbStack's NixOS machine as flake-managed host and builder**
   (josephst `hosts/nixos/orbstack/` +
   `hosts/darwin/Josephs-MacBook-Air/orbstack.nix`) — the OrbStack
@@ -2053,6 +2083,18 @@ resolving the storage dir from config with a `hasAttrByPath` fallback.
 
 ## Sandboxing and agents
 
+- **Declarative multi-harness agent management (`claude` + `pi`)**
+  (ominit/dotfiles `modules/agents/`) — unified Nix module managing
+  coding agents (and potentially autonomous agents) across NixOS and
+  darwin: concatenated `AGENTS.md` instructions, shared skills
+  (`~/.agents/skills`) with per-harness fallbacks, declarative MCP
+  servers, and harness-native settings (e.g.
+  `/etc/claude-code/managed-settings.json` for Claude Code, Pi settings
+  and extensions).
+- **`cua-driver` (driver only)** (ominit/dotfiles
+  `hosts/makai/services/computer-use.nix`, `trycua/cua`) — test the
+  computer-use driver alone on a Linux VM. Note ominit carried `zstd` in
+  `buildInputs` plus two patches (Sway null fields, 24-bit screencopy).
 - **Per-app bubblewrap wrappers** (kurnevsky `modules/sandbox.nix` +
   `modules/sandbox/bwrap.nix`) — `wrap drv bins` symlinkJoins
   sandboxed launchers over the original package, preserving
@@ -3173,6 +3215,17 @@ Kept for the record so the same paths don't get re-surveyed.
 # 8. Survey log
 
 What was surveyed when; sections above carry per-item attribution.
+
+- 2026-12-08 — `ominit/dotfiles` (x86_64-linux NixOS-only, flake-parts,
+  hjem, disko, nixos-facter, sops-nix, netbird, pangolin/newt, heavy
+  self-hosted CI and AI agent stack) — **keep an eye on this repo in the
+  future**. Filed above: gated `autodeploy` (for nitrogen/helium),
+  `dry-activate`, `nixos-facter` host recon, declarative multi-harness
+  agent management (`claude` + `pi`), `cua-driver` (driver only),
+  `nixbot`+`harmonia` CI (parked; + Blaze/Nix note), and `ncro`. Noted
+  but not filed: `hjem` (Linux-only; we have darwin), custom
+  `persistence` with `adoptOnStop`, `pangolin`/`newt`, `nixpkgs-multiverse`,
+  `cliproxyapi`, `t3code`, `niri`/`noctalia`/`luciole`/`vicinae`/`watt`.
 
 - 2026-10-13 — `notthebee/nix-config` (git.notthebe.ee, HEAD fce286b,
   active: six NixOS hosts — router, two ZFS-root mergerfs/snapraid NAS

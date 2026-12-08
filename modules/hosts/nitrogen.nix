@@ -28,9 +28,6 @@
           networking.usePredictableInterfaceNames = false;
           networking.interfaces.eth0.useDHCP = true;
 
-          # KVM guest agent: lets the provider do graceful shutdown / report the IP.
-          services.qemuGuest.enable = true;
-
           # Internet-facing pet server: keep more journal than the server
           # aggregate's 1G default so incidents stay diagnosable.
           services.journald.settings.Journal.SystemMaxUse = "4G";
@@ -97,6 +94,10 @@
           # getty for every console= entry, so agetty would fail with
           # "/dev/ttyS0: not a tty" and restart every 10 seconds forever.
           boot.kernelParams = [ "console=tty1" ];
+
+          # The provider attaches an emulated Ensoniq AudioPCI controller
+          # (0000:00:04.0); blacklist its driver on this headless server.
+          boot.blacklistedKernelModules = [ "snd_ens1370" ];
 
           # Legacy BIOS boot: grub embeds into the disk's BIOS-boot partition.
           # disko wires grub.devices from the EF02 partition, so we only enable it.

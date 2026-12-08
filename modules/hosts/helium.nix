@@ -50,52 +50,67 @@
       )
 
       # Hardware (bare-metal Coffee Lake, nvme + LVM, UEFI).
-      {
-        boot.initrd.availableKernelModules = [
-          "xhci_pci"
-          "ahci"
-          "nvme"
-          "usbhid"
-          "sd_mod"
-        ];
-        boot.initrd.kernelModules = [ "dm-snapshot" ];
-        boot.kernelModules = [ "kvm-intel" ];
-        hardware.cpu.intel.updateMicrocode = true;
-        hardware.enableRedistributableFirmware = true;
-
-        # GRUB UEFI keeps the existing /boot (ext2) + /boot/efi (vfat) layout.
-        # efiInstallAsRemovable writes \EFI\BOOT\BOOTX64.EFI so Dell's UEFI
-        # still boots automatically even if CMOS/NVRAM is ever cleared.
-        boot.loader.grub = {
-          enable = true;
-          efiSupport = true;
-          efiInstallAsRemovable = true;
-          configurationLimit = 5;
-          device = "nodev";
-        };
-        boot.loader.efi = {
-          canTouchEfiVariables = false;
-          efiSysMountPoint = "/boot/efi";
-        };
-
-        fileSystems."/" = {
-          device = "/dev/disk/by-uuid/26cc91f9-8774-4c5a-aafe-95f8bfa78bac";
-          fsType = "ext4";
-        };
-        fileSystems."/boot" = {
-          device = "/dev/disk/by-uuid/1f1ecdbe-db01-4c81-ba34-a93810b0a86a";
-          fsType = "ext2";
-        };
-        fileSystems."/boot/efi" = {
-          device = "/dev/disk/by-uuid/6849-F476";
-          fsType = "vfat";
-          options = [
-            "fmask=0077"
-            "dmask=0077"
+      (
+        { pkgs, ... }:
+        {
+          boot.initrd.availableKernelModules = [
+            "xhci_pci"
+            "ahci"
+            "nvme"
+            "usbhid"
+            "sd_mod"
           ];
-        };
-        swapDevices = [ ];
-      }
+          boot.initrd.kernelModules = [ "dm-snapshot" ];
+          boot.kernelModules = [ "kvm-intel" ];
+          hardware.cpu.intel.updateMicrocode = true;
+          hardware.enableRedistributableFirmware = true;
+
+          # Coffee Lake iGPU (UHD Graphics 630, i915): VA-API / QuickSync ready
+          # for any future hardware-accelerated workloads.
+          hardware.graphics = {
+            enable = true;
+            extraPackages = [ pkgs.intel-media-driver ];
+          };
+
+          # Compact Dell OptiPlex 5060 with Intel PCH thermal sensors and an NVMe
+          # root disk: run Intel's thermal daemon and SMART health monitoring.
+          services.thermald.enable = true;
+          services.smartd.enable = true;
+
+          # GRUB UEFI keeps the existing /boot (ext2) + /boot/efi (vfat) layout.
+          # efiInstallAsRemovable writes \EFI\BOOT\BOOTX64.EFI so Dell's UEFI
+          # still boots automatically even if CMOS/NVRAM is ever cleared.
+          boot.loader.grub = {
+            enable = true;
+            efiSupport = true;
+            efiInstallAsRemovable = true;
+            configurationLimit = 5;
+            device = "nodev";
+          };
+          boot.loader.efi = {
+            canTouchEfiVariables = false;
+            efiSysMountPoint = "/boot/efi";
+          };
+
+          fileSystems."/" = {
+            device = "/dev/disk/by-uuid/26cc91f9-8774-4c5a-aafe-95f8bfa78bac";
+            fsType = "ext4";
+          };
+          fileSystems."/boot" = {
+            device = "/dev/disk/by-uuid/1f1ecdbe-db01-4c81-ba34-a93810b0a86a";
+            fsType = "ext2";
+          };
+          fileSystems."/boot/efi" = {
+            device = "/dev/disk/by-uuid/6849-F476";
+            fsType = "vfat";
+            options = [
+              "fmask=0077"
+              "dmask=0077"
+            ];
+          };
+          swapDevices = [ ];
+        }
+      )
 
       { config._module.args = { inherit inputs; }; }
     ];
