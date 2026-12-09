@@ -17,7 +17,7 @@ let
           inherit (unstable) claude-code;
 
           # Ships as fast as claude-code does, and stable is as far behind.
-          inherit (unstable) codex;
+          inherit (unstable) pi-coding-agent;
 
           # Google Antigravity CLI (`agy`); not in stable yet and moves fast.
           inherit (unstable) antigravity-cli;

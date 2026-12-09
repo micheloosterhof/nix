@@ -87,7 +87,6 @@ in
     pkgs.asciinema
     pkgs.ast-grep
     pkgs.claude-code
-    pkgs.codex
     pkgs.coreutils-prefixed
     pkgs.croc
     pkgs.duckdb
@@ -104,6 +103,7 @@ in
     pkgs.nnn
     pkgs.oils-for-unix
     pkgs.p7zip
+    pkgs.pi-coding-agent
     pkgs.pre-commit
     pkgs.python3
     pkgs.python3Packages.pip
@@ -193,6 +193,7 @@ in
 
   # Global agent instructions, version-controlled and synced across hosts.
   home.file.".claude/CLAUDE.md".source = ./claude/CLAUDE.md;
+  home.file.".pi/agent/AGENTS.md".source = ./claude/CLAUDE.md;
 
   # Claude Code writes ~/.claude/settings.json itself (model choice,
   # permission grants), so it cannot be a store symlink. The authored keys
@@ -208,9 +209,22 @@ in
       ${./claude/settings.json} "$HOME/.claude/settings.json"
   '';
 
+  # Pi also writes ~/.pi/agent/settings.json itself (defaultModel,
+  # lastChangelogVersion), so merge the authored fragment the same way.
+  home.activation.piSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    run env PATH=${lib.makeBinPath [ pkgs.jq ]}:$PATH bash ${./claude/merge-settings.sh} \
+      ${./pi/settings.json} "$HOME/.pi/agent/settings.json"
+  '';
+
   # Skills stay a real directory (recursive) so ad-hoc skills can be
-  # drafted in place before being promoted into the repo.
+  # drafted in place before being promoted into the repo. Fanned out to
+  # both ~/.claude/skills and ~/.agents/skills so Claude Code and Pi share
+  # the same skill set.
   home.file.".claude/skills" = {
+    source = ./claude/skills;
+    recursive = true;
+  };
+  home.file.".agents/skills" = {
     source = ./claude/skills;
     recursive = true;
   };
@@ -509,6 +523,7 @@ in
       ".steam*"
       ".xsession-errors"
       ".claude"
+      ".pi"
       ".direnv"
       "**/.claude/settings.local.json"
     ];

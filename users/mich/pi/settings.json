@@ -1,0 +1,15 @@
+{
+  "theme": "dark",
+  "quietStartup": true,
+  "collapseChangelog": true,
+  "packages": [
+    "npm:@0xkobold/pi-ollama",
+    "npm:pi-subagents",
+    "npm:@juicesharp/rpiv-btw",
+    "npm:@juicesharp/rpiv-todo",
+    "npm:@aliou/pi-processes",
+    "npm:pi-interactive-shell",
+    "npm:@tmustier/pi-usage-extension",
+    "npm:@ayulab/pi-rewind"
+  ]
+}

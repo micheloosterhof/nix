@@ -816,6 +816,13 @@ style: check against the repo, spec, one commit each) draws from here.
 
 ## zsh and $HOME hygiene
 
+- **Stray-binary detector (`my.knownBins`)** (babarot/dotfiles
+  `nix/home-manager/stray-bins.nix`) — Home Manager activation check that
+  scans `~/.local/bin`, `~/go/bin`, etc. against an explicit allowlist
+  and warns on any binary installed outside Nix (`curl | sh`, `npm -g`,
+  `go install`). Pure bash builtins, zero extra deps, never deletes —
+  just flags drift on every switch.
+
 - **Completion zstyles worth lifting wholesale**
   (ambroisie `completion-styles.zsh`) — `menu select`, LS_COLORS in
   completion listings, `group-name`, `squeeze-slashes`, colored `kill`
@@ -1174,6 +1181,16 @@ private-repo-as-input, Bitwarden passwordCommand — were removed in the
 
 ## Unblocked queue (decision made — pick and implement)
 
+- **Compile-time SOPS assertions & recovery drills** (aljam/nixlab
+  `modules/features/sops.nix`, `scripts/check-sops-recipients.py`,
+  `scripts/sops-recovery-drill.sh`) — `mkSecret` helper enforcing
+  non-overridable `mode = "0400"`, paired with eval-time `assertions`
+  that fail if any non-root service secret lacks `restartUnits` (unless
+  exempted), any root-owned secret isn't on an explicit allowlist, or a
+  host references a `secrets/*.yaml` file it isn't approved to decrypt.
+  Companion `sops-recovery-drill.sh --host <h> --decrypt` audits
+  `.sops.yaml` recipients against host usage and tests real decryption so
+  recovery is proven to work.
 - **Use helium's discrete TPM 2.0** (self-originated 2026-12-06; OptiPlex
   5060 has a Nuvoton TPM 2.0 at `/dev/tpm0` + `/dev/tpmrm0`). Do *not* use
   `age1tpm1…` directly as a sops recipient (non-PQ P-256). Instead, use
@@ -1290,6 +1307,14 @@ private-repo-as-input, Bitwarden passwordCommand — were removed in the
 
 ## Backup and DR — first priority (2026-08-25 fleet discussion)
 
+- **Restic periodic verification & automated isolated restore drills**
+  (aljam/nixlab `modules/features/restic-backup.nix`,
+  `tests/*-restore-drill.nix`) — pair scheduled `restic backup` with
+  periodic repository verification (`--read-data-subset 10%`) and
+  automated isolated restore tests (plus per-service NixOS restore-drill
+  tests: backup → wipe → restore → verify) to prove backups actually
+  restore rather than silently rotting. (Adopt the verify/restore-drill
+  mechanics without their Prometheus/Grafana alerting layer.)
 - **Cold-standby via a flag file** (zentralwerk/network
   `server/lxc-containers.nix`): both servers carry identical config for
   every workload; `lxc@` units gate on `ConditionPathExists =
@@ -3215,6 +3240,29 @@ Kept for the record so the same paths don't get re-surveyed.
 # 8. Survey log
 
 What was surveyed when; sections above carry per-item attribution.
+
+- 2026-12-08 — `chan-mai/dotfiles`, `chenxin-yan/nix-dotfiles`, and
+  `babarot/dotfiles`. Filed above: stray-binary detector (`my.knownBins`,
+  babarot). Adopted directly: swapped `codex` for `pi-coding-agent` in
+  `overlays.nix` and `home-manager.nix`. Noted for future agent module:
+  `chenxin-yan`'s dendritic `agents`/`pi` modules + `doctor.sh` +
+  generated `.sops.yaml` from `_host-keys.json`, `chan-mai`'s
+  `sudosubin/agents.nix` skill catalog + `review-snapshot.sh` per-turn
+  git ref hook, `babarot`'s `my.skills` + `my.forkPatches`. Skipped:
+  `babarot`'s `my.ai`/`my.human` zsh split (already solved here by using
+  zsh for human and bash for AI on macOS).
+
+- 2026-12-08 — `aljam/nixlab` (5 x86_64-linux hosts — 3 Dell PowerEdge
+  servers + 2 desktops; SRE-style homelab with heavy assertions, SOPS
+  audits, textfile exporters, and per-service restore-drill NixOS tests).
+  Filed above: compile-time SOPS assertions & recovery drills (§3),
+  restic periodic verification & automated isolated restore drills (§4
+  Backup and DR). Skipped for now: Prometheus/Grafana monitoring stack
+  (`tailscale-health`, `disk-health`, `drift-monitoring`,
+  `backup-assurance` alerts). Noted but not filed: least-privilege
+  pull-deploy `deploy-user` boundary, `cachix-hygiene.sh` closure size
+  report, `check-action-pins.py`, `inkling-inference` (`llama-server`
+  with Pascal CUDA 12.9 + `--n-cpu-moe`).
 
 - 2026-12-08 — `ominit/dotfiles` (x86_64-linux NixOS-only, flake-parts,
   hjem, disko, nixos-facter, sops-nix, netbird, pangolin/newt, heavy
