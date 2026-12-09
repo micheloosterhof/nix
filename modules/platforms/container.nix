@@ -17,29 +17,27 @@
 # container needs cgroup/privilege setup that can't be exercised from here.
 { config, inputs, ... }:
 {
-  flake.modules.nixos.container =
-    { lib, ... }:
-    {
-      # A container is headless by definition, whatever the profile default says.
-      my.gui.enable = lib.mkForce false;
+  flake.modules.nixos.container = {
+    # A container is headless by definition, whatever the profile default says.
+    my.gui.enable = false;
 
-      # The host runtime owns the container's network, so netfilter is not
-      # this system's to program: iptables gets NOPERMISSION.
-      networking.firewall.enable = false;
+    # The host runtime owns the container's network, so netfilter is not
+    # this system's to program: iptables gets NOPERMISSION.
+    networking.firewall.enable = false;
 
-      # The runtime writes /etc/resolv.conf itself, so nothing here should
-      # be managing it.
-      networking.resolvconf.enable = false;
+    # The runtime writes /etc/resolv.conf itself, so nothing here should
+    # be managing it.
+    networking.resolvconf.enable = false;
 
-      # The channel the docker-container profile registers lives outside the
-      # image closure, so registering it at boot cannot succeed.
-      systemd.services.nix-channel-init.enable = false;
+    # The channel the docker-container profile registers lives outside the
+    # image closure, so registering it at boot cannot succeed.
+    systemd.services.nix-channel-init.enable = false;
 
-      # The release this artifact family first shipped with. New containers have
-      # no pre-existing state, so they start at the current release rather than
-      # inheriting the VMs' 2020-era install date.
-      system.stateVersion = "26.05";
-    };
+    # The release this artifact family first shipped with. New containers have
+    # no pre-existing state, so they start at the current release rather than
+    # inheriting the VMs' 2020-era install date.
+    system.stateVersion = "26.05";
+  };
 
   # Exposed as flake lib so the eval tests can assert on the composed image
   # config (it is not a nixosConfiguration).

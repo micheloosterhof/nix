@@ -7,19 +7,17 @@
 # list and console settings as a first cut to verify on first boot.
 { ... }:
 {
-  flake.modules.nixos.apple-vm =
-    { lib, ... }:
-    {
-      # This is a terminal-only platform: no Xorg/Wayland regardless of profile.
-      my.gui.enable = lib.mkForce false;
+  flake.modules.nixos.apple-vm = {
+    # This is a terminal-only platform: no Xorg/Wayland regardless of profile.
+    my.gui.enable = false;
 
-      # aarch64 guests trip nixpkgs' platform-support assertions for some packages
-      # that nonetheless build and run fine, matching the other aarch64 VMs.
-      nixpkgs.config.allowUnsupportedSystem = true;
+    # aarch64 guests trip nixpkgs' platform-support assertions for some packages
+    # that nonetheless build and run fine, matching the other aarch64 VMs.
+    nixpkgs.config.allowUnsupportedSystem = true;
 
-      # Apple's VM exposes the console as a virtio console (hvc0); put the kernel
-      # log and a login getty there. (The virtio initrd modules live in the
-      # host's hardware file.)
-      boot.kernelParams = [ "console=hvc0" ];
-    };
+    # Apple's VM exposes the console as a virtio console (hvc0); put the kernel
+    # log and a login getty there. (The virtio initrd modules live in the
+    # host's hardware file.)
+    boot.kernelParams = [ "console=hvc0" ];
+  };
 }

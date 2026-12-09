@@ -34,7 +34,7 @@
           sops.secrets.canary = { };
           sops.secrets."mich/hashedPassword".neededForUsers = true;
           users.users.mich.hashedPasswordFile = config.sops.secrets."mich/hashedPassword".path;
-          users.users.mich.hashedPassword = inputs.nixpkgs.lib.mkForce null;
+          users.users.mich.hashedPassword = null;
 
           # NixOS's plex unit sets ProtectHome=true, hiding /home. Mount /home as
           # a tmpfs and expose only the media directories read-only so plex never

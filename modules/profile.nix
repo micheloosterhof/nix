@@ -23,8 +23,8 @@ let
           default = false;
           description = ''
             Whether the host has a graphical session (Xorg/Wayland). The profile
-            sets this by default (workstation on, server off); a host can override
-            it, and a hardware platform can force it off with mkForce.
+            sets this by default (workstation on, server off); a host or
+            headless platform can override it directly.
           '';
         };
 
@@ -69,15 +69,11 @@ in
 
   flake.modules.darwin.base.imports = [
     shared
-    (
-      { lib, ... }:
-      {
-        # my.gui.enable means "this host has a graphical session we manage",
-        # which macOS never does — Aqua is not ours to configure. mkForce, so
-        # profile = "workstation" cannot default it back on, the same way
-        # platforms/apple-vm.nix forces it off on a headless Linux guest.
-        my.gui.enable = lib.mkForce false;
-      }
-    )
+    {
+      # my.gui.enable means "this host has a graphical session we manage",
+      # which macOS never does — Aqua is not ours to configure. Normal priority
+      # beats the profile's mkDefault without needing mkForce.
+      my.gui.enable = false;
+    }
   ];
 }

@@ -1,4 +1,5 @@
 {
+  lib,
   pkgs,
   inputs,
   ...
@@ -24,8 +25,8 @@ in
     shell = pkgs.bash;
     # Console/GUI login password for hosts whose SSH host keys are not yet
     # sops recipients (the workstation VMs). sops-enrolled hosts replace
-    # this with hashedPasswordFile and force it to null.
-    hashedPassword = "$y$j9T$XYLI8K6dN63ULBXuoqX0H/$WZpoiBJtwzPV6sEXsCJ3wvReXyIpc2G1d8A4rtvJlh7";
+    # this with hashedPasswordFile and set hashedPassword = null.
+    hashedPassword = lib.mkDefault "$y$j9T$XYLI8K6dN63ULBXuoqX0H/$WZpoiBJtwzPV6sEXsCJ3wvReXyIpc2G1d8A4rtvJlh7";
     openssh.authorizedKeys.keyFiles = authorizedKeyFiles;
   };
 
