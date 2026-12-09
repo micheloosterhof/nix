@@ -16,6 +16,7 @@
         extraOptions = [
           "--net=host"
           "--tty"
+          "--device=/dev/ttyACM0"
         ];
         volumes = [
           "/var/lib/openhab/conf:/openhab/conf"
