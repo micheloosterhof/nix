@@ -422,6 +422,20 @@ style: check against the repo, spec, one commit each) draws from here.
   boots GRUB/BIOS and gets nothing from it. Also the missing half of the
   rejected sshd-or-reboot watchdog (§7).
 
+- **Post-boot self-test gating `boot-complete.target`** (avionics built-in
+  test, 2026-12-10; Michel likes it): a oneshot unit, ordered
+  `Before=boot-complete.target` and `RequiredBy` it, that checks what a
+  healthy boot of this host means — no failed units, sshd and tailscaled
+  listening, a DNS lookup through resolved, the clock synchronized. With
+  boot counting on, `systemd-bless-boot` then only marks a generation good
+  when the test passed, and a generation that fails it three times falls
+  back to the previous one. Open questions: helium and nitrogen boot GRUB,
+  which has no boot counting, so there the test can only fail loudly
+  (failed unit, motd, notification) unless helium (UEFI) moves to
+  systemd-boot; which checks are per-host (nitrogen's hand-started
+  services would fail it today); and a check that needs the network makes
+  a boot without uplink count as bad, which on the laptop VMs is wrong.
+
 - **Perlless activation** (parked 2026-08-29 during the closure-size
   sweep): the last ~30 MiB of perl on a server is NixOS's own activation
   scripts (setup-etc.pl, update-users-groups.pl). Removing them means
@@ -1504,10 +1518,9 @@ domain) is the one DR item that can't be solved by redeploying.
   with `home-manager switch --flake` on machines whose OS isn't ours;
   the two settings that make it work on a foreign distro are
   `nix.package = pkgs.nix` (so `nix.settings` applies without a system
-  module) and `TERMINFO_DIRS` pointing at the HM profile. The path to
-  bringing helium (Debian, drifting from the repo) under repo
-  management without an OS conversion; pairs with the HM-level sops
-  item in §3.
+  module) and `TERMINFO_DIRS` pointing at the HM profile. No host needs
+  it today: helium, the one foreign-distro box, has since converted to
+  NixOS. Pairs with the HM-level sops item in §3.
 - **Cross-class sharing via hoisted options** (mightyiam) — shared
   values live in one top-level option (`options.nix.settings` at the
   flake-parts level), and the nixos and home-manager modules each
@@ -1793,8 +1806,8 @@ domain) is the one DR item that can't be solved by redeploying.
   `/run/system-manager/sw/bin` ahead of `/usr/bin` on PATH. Notable detail:
   the same host (`sootopolis`) exists twice in that flake, once as a full
   NixOS config and once as a system-manager config, sharing feature modules
-  and the auto-upgrade module. Directly relevant to the Debian boxes here,
-  which today get nothing from the fleet config.
+  and the auto-upgrade module. No host needs it today: helium converted
+  from Debian to NixOS, so every Linux host runs the fleet config.
 - **Auto-upgrade that cannot hurt you** (hoenn
   `nix/modules/auto-upgrade/default.nix`) — one shared attrset applied to
   NixOS, nix-darwin and system-manager: `operation = "boot"` with
