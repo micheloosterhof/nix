@@ -29,10 +29,6 @@
       # installed here either (fonts.packages is empty by default).
       fonts.fontconfig.enable = false;
 
-      # Nothing here mounts FUSE as a user (podman runs as root), so drop the
-      # setuid fusermount/fusermount3 wrappers.
-      programs.fuse.enable = false;
-
       # /tmp lives on the root disk (no tmpfs: RAM is scarce on these boxes),
       # so empty it at boot instead of letting files outlive reboots.
       boot.tmp.cleanOnBoot = true;
