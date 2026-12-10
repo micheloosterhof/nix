@@ -408,32 +408,19 @@ style: check against the repo, spec, one commit each) draws from here.
 
 ## Servers and VMs
 
-- **systemd-boot boot counting on the VMs — do with the NixOS 26.11
-  upgrade** (isabelroses `modules/nixos/boot/loader.nix`, 2026-10-03):
+- **systemd-boot boot counting on the VMs** (isabelroses
+  `modules/nixos/boot/loader.nix`, 2026-10-03; available since the 26.11
+  bump):
   `boot.loader.systemd-boot.bootCounting.enable = true` turns on systemd's
   [Automatic Boot Assessment](https://systemd.io/AUTOMATIC_BOOT_ASSESSMENT/):
   each new entry gets a try counter (`tries`, default 3), and
   `systemd-bless-boot.service` clears it once `boot-complete.target` is
   reached; an entry that runs out of tries is skipped in favour of the
-  previous generation. Not in nixos-26.05 — it lands in 26.11 (rl-2611),
-  and the same change renames ESP entries to `nixos-<content-hash>.conf`
-  (migrated on the next `switch`/`boot`). Backporting the unstable
-  systemd-boot module was judged not worth it: it changes the entry
-  installer on all three VMs, and with `configurationLimit = 2` there is
-  little to fall back on. nitrogen boots GRUB/BIOS and gets nothing from
-  it. Also the missing half of the rejected sshd-or-reboot watchdog (§7).
-
-- **`services.journald.extraConfig` → `services.journald.settings.Journal`
-  — do with the NixOS 26.11 upgrade** (Mic92 `nixosModules/workstation.nix`
-  12ab566e, 2026-09-19): unstable's journald module removes `extraConfig`
-  (`mkRemovedOptionModule`, "Use services.journald.settings.Journal
-  instead") and renames `storage`, `rateLimit*`, `forwardToSyslog`,
-  `audit` into the same freeform `settings.Journal` attrset. nixos-26.05
-  has only `extraConfig` and no `settings`, so the three call sites
-  (`modules/vm.nix`, `modules/server.nix` with its mkDefault, and the 4G
-  override in `modules/hosts/nitrogen.nix`) cannot move early; they become
-  `services.journald.settings.Journal.SystemMaxUse = "1G"` (mkDefault keeps
-  working per attribute) on the bump. Eval will fail loudly, not silently.
+  previous generation. 26.11 (rl-2611) also names ESP entries
+  `nixos-<content-hash>.conf` (migrated on the next `switch`/`boot`).
+  With `configurationLimit = 2` there is little to fall back on. nitrogen
+  boots GRUB/BIOS and gets nothing from it. Also the missing half of the
+  rejected sshd-or-reboot watchdog (§7).
 
 - **Perlless activation** (parked 2026-08-29 during the closure-size
   sweep): the last ~30 MiB of perl on a server is NixOS's own activation
@@ -3076,9 +3063,9 @@ Kept for the record so the same paths don't get re-surveyed.
   (`nixos/modules/system/boot/systemd/initrd.nix`), and the fusion guest's
   journal shows `initrd-switch-root.service` starting, so the VMs have been
   booting this way already. The survey's "we're on the old scripted initrd"
-  was true when written and went stale with the release bump. Since the value
-  now arrives from upstream rather than from this repo, `testVmSystemdInitrd`
-  pins it.
+  was true when written and went stale with the release bump. NixOS 26.11
+  removed the scripted stage 1, so there is no other initrd to fall back to
+  and no test pins the value.
 
 - **nh as the rebuild/GC frontend** — declined 2026-09-26, after the two
   survey claims were checked and found wrong. `programs.nh` does not exist
