@@ -1519,8 +1519,8 @@ domain) is the one DR item that can't be solved by redeploying.
   the two settings that make it work on a foreign distro are
   `nix.package = pkgs.nix` (so `nix.settings` applies without a system
   module) and `TERMINFO_DIRS` pointing at the HM profile. No host needs
-  it today: helium, the one foreign-distro box, has since converted to
-  NixOS. Pairs with the HM-level sops item in §3.
+  it today: every Linux host runs NixOS. Pairs with the HM-level sops
+  item in §3.
 - **Cross-class sharing via hoisted options** (mightyiam) — shared
   values live in one top-level option (`options.nix.settings` at the
   flake-parts level), and the nixos and home-manager modules each
@@ -1806,8 +1806,8 @@ domain) is the one DR item that can't be solved by redeploying.
   `/run/system-manager/sw/bin` ahead of `/usr/bin` on PATH. Notable detail:
   the same host (`sootopolis`) exists twice in that flake, once as a full
   NixOS config and once as a system-manager config, sharing feature modules
-  and the auto-upgrade module. No host needs it today: helium converted
-  from Debian to NixOS, so every Linux host runs the fleet config.
+  and the auto-upgrade module. No host needs it today: every Linux host
+  runs NixOS.
 - **Auto-upgrade that cannot hurt you** (hoenn
   `nix/modules/auto-upgrade/default.nix`) — one shared attrset applied to
   NixOS, nix-darwin and system-manager: `operation = "boot"` with
