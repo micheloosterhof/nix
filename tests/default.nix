@@ -608,21 +608,16 @@ lib.runTests {
     expected = false;
   };
 
-  # The flake overlay cherry-picks gh from nixpkgs-unstable; if the overlay
-  # is dropped these revert to the stable versions and (usually) diverge.
-  testOverlayGhLinux = {
-    expr = self.nixosConfigurations.vm-aarch64-fusion.pkgs.gh.version;
-    expected = (unstable "aarch64-linux").gh.version;
+  # The flake overlay cherry-picks zed-editor from nixpkgs-unstable; if the
+  # overlay is dropped these revert to the stable versions and (usually)
+  # diverge.
+  testOverlayZedLinux = {
+    expr = self.nixosConfigurations.vm-aarch64-fusion.pkgs.zed-editor.version;
+    expected = (unstable "aarch64-linux").zed-editor.version;
   };
-  testOverlayGhDarwin = {
-    expr = self.darwinConfigurations.neon.pkgs.gh.version;
-    expected = (unstable "aarch64-darwin").gh.version;
-  };
-  # golink from unstable: stable's 1.0.0 embeds a 2023-era tsnet, which the
-  # tailscale console flags as an outdated client.
-  testOverlayGolink = {
-    expr = self.nixosConfigurations.nitrogen.pkgs.golink.version;
-    expected = (unstable "x86_64-linux").golink.version;
+  testOverlayZedDarwin = {
+    expr = self.darwinConfigurations.neon.pkgs.zed-editor.version;
+    expected = (unstable "aarch64-darwin").zed-editor.version;
   };
 
   # The OCI-image output family: the container packages evaluate to buildable

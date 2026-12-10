@@ -21,6 +21,9 @@ let
 
           # Google Antigravity CLI (`agy`); not in stable yet and moves fast.
           inherit (unstable) antigravity-cli;
+
+          # Releases weekly; want the latest editor.
+          inherit (unstable) zed-editor;
         }
       )
     ];

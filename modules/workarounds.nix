@@ -3,42 +3,8 @@
 # Each workaround carries an `@upstream-issue` line: the upstream issue whose
 # fix retires it, or `none` when nothing upstream tracks it. Grepping for the
 # tag lists them for review on an input bump.
-{ inputs, ... }:
+{ ... }:
 let
-  # Packages taken from nixpkgs-unstable because the stable release is
-  # unusable, not because the newest version is wanted; each goes away when
-  # stable catches up. The deliberate always-latest pins stay in overlays.nix.
-  unstablePins =
-    { ... }:
-    {
-      nixpkgs.overlays = [
-        (
-          _final: prev:
-          let
-            unstable = import inputs.nixpkgs-unstable {
-              system = prev.stdenv.hostPlatform.system;
-              config.allowUnfree = true;
-            };
-          in
-          {
-            # gh CLI on stable has bugs.
-            # @upstream-issue none
-            inherit (unstable) gh;
-
-            # Stable's zed is far behind (1.3.x) and old builds fail to launch
-            # against current GPU/library stacks.
-            # @upstream-issue none
-            inherit (unstable) zed-editor;
-
-            # Stable's golink release embeds a 2023-era tsnet client that the
-            # tailscale console flags as outdated.
-            # @upstream-issue none
-            inherit (unstable) golink;
-          }
-        )
-      ];
-    };
-
   # Hard-linking identical store paths as they are added has a history of
   # store corruption on macOS, so the setting is Linux-only and the scheduled
   # nix.optimise.automatic in nix-settings.nix runs `nix store optimise`
@@ -119,7 +85,6 @@ let
 in
 {
   flake.modules.nixos.base.imports = [
-    unstablePins
     autoOptimiseStore
     gitRefFormat
   ];
@@ -137,12 +102,10 @@ in
 
   # Containers carry no home-manager, so there is no git config to correct.
   flake.modules.nixos.container.imports = [
-    unstablePins
     autoOptimiseStore
   ];
 
   flake.modules.darwin.base.imports = [
-    unstablePins
     autoOptimiseStore
     gitRefFormat
     darwinHomeDirectory
