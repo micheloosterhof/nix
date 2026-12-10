@@ -141,15 +141,24 @@ let
       "@wheel"
     ];
   };
+
+  # Delete build logs in /nix/var/log/nix/drvs after two weeks; a log is read
+  # right after its build fails or not at all. NixOS only: nix-darwin has no
+  # such option.
+  expireBuildLogs = {
+    nix.buildLogRetention = "14d";
+  };
 in
 {
   flake.modules.nixos.base.imports = [
     shared
     adminOnlyDaemon
+    expireBuildLogs
   ];
   flake.modules.nixos.container.imports = [
     shared
     adminOnlyDaemon
+    expireBuildLogs
   ];
   flake.modules.nixos.server = gcOnLowDisk;
 
