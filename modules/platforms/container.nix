@@ -72,6 +72,10 @@
           tag = "latest";
           contents = [ toplevel ];
           config.Cmd = [ "${toplevel}/init" ];
+          # Register the closure in the image's nix database. Without it nix
+          # sees every store path as invalid, and the weekly nix-gc would
+          # delete the running system.
+          includeNixDB = true;
           # The system closure brings /etc in as a store symlink, but the
           # runtime writes resolv.conf there before handing over to /init,
           # and NixOS activation builds the real /etc at boot anyway. Swap it
