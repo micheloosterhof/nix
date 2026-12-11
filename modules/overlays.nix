@@ -28,7 +28,7 @@ let
           # Ships as fast as claude-code does, and stable is as far behind.
           pi-coding-agent = pin "pi-coding-agent";
 
-          # Google Antigravity CLI (`agy`); not in stable yet and moves fast.
+          # Google Antigravity CLI (`agy`); moves fast, and stable trails it.
           antigravity-cli = pin "antigravity-cli";
 
           # Releases weekly; want the latest editor.
