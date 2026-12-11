@@ -492,6 +492,9 @@ in
       # GitHub over SSH with the provisioned ed25519 key, so clones and
       # pushes authenticate without HTTPS tokens.
       url."git@github.com:".insteadOf = lib.mkIf isLinux "https://github.com/";
+      # macOS: fetches stay on HTTPS, pushes go over SSH with the key, so a
+      # push needs no token.
+      url."git@github.com:".pushInsteadOf = lib.mkIf isDarwin "https://github.com/";
     };
 
     # Global excludes applied to every repo, in addition to per-repo
