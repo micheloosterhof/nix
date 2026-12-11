@@ -33,6 +33,17 @@
     # image closure, so registering it at boot cannot succeed.
     systemd.services.nix-channel-init.enable = false;
 
+    # nixpkgs installs the udev units even with services.udev.enable off,
+    # leaving it to their ConditionPathIsReadWrite=/sys to keep them idle in
+    # a container. Apple's runtime mounts /sys read-write, so udevd starts,
+    # has no devices to manage, and logs a failed worker for every event.
+    systemd.suppressedSystemUnits = [
+      "systemd-udevd.service"
+      "systemd-udevd-control.socket"
+      "systemd-udevd-kernel.socket"
+      "systemd-udevd-varlink.socket"
+    ];
+
     # The release this artifact family first shipped with. New containers have
     # no pre-existing state, so they start at the current release rather than
     # inheriting the VMs' 2020-era install date.
