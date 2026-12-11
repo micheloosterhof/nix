@@ -57,6 +57,10 @@
           services.tailscale.useRoutingFeatures = "server";
           services.tailscale.extraSetFlags = [ "--advertise-exit-node" ];
 
+          # Log packets the reverse-path filter drops: on a public host they
+          # are spoofed sources, which is worth seeing in the journal.
+          networking.firewall.logReversePathDrops = true;
+
           # Tor as a client only: a SOCKS proxy on 127.0.0.1:9050 for
           # `torsocks <command>`. No relay, no onion services.
           services.tor.enable = true;
