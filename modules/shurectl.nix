@@ -3,7 +3,14 @@
 { inputs, ... }:
 {
   flake.modules.darwin.base.nixpkgs.overlays = [
-    (final: _prev: { shurectl = final.callPackage ../packages/shurectl.nix { }; })
+    (final: prev: {
+      # Warns at evaluation once nixpkgs has its own shurectl and this
+      # package can go.
+      shurectl =
+        prev.lib.warnIf (prev ? shurectl)
+          "modules/shurectl.nix: nixpkgs now has shurectl; drop packages/shurectl.nix"
+          (final.callPackage ../packages/shurectl.nix { });
+    })
   ];
 
   perSystem =

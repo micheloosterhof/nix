@@ -11,19 +11,28 @@ let
             system = prev.stdenv.hostPlatform.system;
             config.allowUnfree = true;
           };
+
+          # The unstable package, with an evaluation warning once stable
+          # carries the same or a newer version and the pin does nothing.
+          pin =
+            name:
+            prev.lib.warnIf
+              (prev ? ${name} && prev.lib.versionAtLeast prev.${name}.version unstable.${name}.version)
+              "modules/overlays.nix: stable ${name} ${prev.${name}.version} has caught up with unstable; drop the pin"
+              unstable.${name};
         in
         {
           # Want the latest version of this.
-          inherit (unstable) claude-code;
+          claude-code = pin "claude-code";
 
           # Ships as fast as claude-code does, and stable is as far behind.
-          inherit (unstable) pi-coding-agent;
+          pi-coding-agent = pin "pi-coding-agent";
 
           # Google Antigravity CLI (`agy`); not in stable yet and moves fast.
-          inherit (unstable) antigravity-cli;
+          antigravity-cli = pin "antigravity-cli";
 
           # Releases weekly; want the latest editor.
-          inherit (unstable) zed-editor;
+          zed-editor = pin "zed-editor";
         }
       )
     ];
