@@ -12,9 +12,11 @@
 # container-server is deliberately a bare base: no user account, no ssh, no
 # services. Workloads and user config get layered on next.
 #
-# The tarball builds to a correct rootfs (verified: contains /init, activate and
-# the nix store). Only the runtime is unvalidated: running systemd as PID 1 in a
-# container needs cgroup/privilege setup that can't be exercised from here.
+# The OCI archive boots under Apple's `container` to a running system with no
+# failed units, given `--cap-add SYS_ADMIN`. The tarball builds to a correct
+# rootfs (verified: contains /init, activate and the nix store), but is not
+# validated under docker or podman: systemd as PID 1 there needs cgroup and
+# privilege setup that can't be exercised from the Mac.
 { config, inputs, ... }:
 {
   flake.modules.nixos.container = {
