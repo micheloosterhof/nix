@@ -82,8 +82,21 @@ let
       }
     ];
   };
+
+  # openHAB's HTTPS port ends each TLS 1.3 handshake with a NewSessionTicket
+  # whose ticket is empty, which Chrome and OpenSSL reject as a decode
+  # error. Turning off the JDK's stateless session tickets stops the server
+  # sending it. Retire when `openssl s_client -connect helium:8443` completes
+  # without this option.
+  # @upstream-issue none
+  openhabSessionTickets = {
+    virtualisation.oci-containers.containers.openhab.environment.EXTRA_JAVA_OPTS =
+      "-Djdk.tls.server.enableSessionTicketExtension=false";
+  };
 in
 {
+  flake.modules.nixos.openhab.imports = [ openhabSessionTickets ];
+
   flake.modules.nixos.base.imports = [
     autoOptimiseStore
     gitRefFormat
