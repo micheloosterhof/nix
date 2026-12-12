@@ -474,6 +474,9 @@ in
       stash.showPatch = true;
       # Dates as 2026-12-11 14:10:39 +0800 in `git log`.
       log.date = "iso";
+      # Use a bare repository only when named with --git-dir or GIT_DIR, so
+      # one embedded in a cloned tree cannot run its own config and hooks.
+      safe.bareRepository = "explicit";
       # macOS: tokens live in the Keychain. Linux: GitHub goes over SSH
       # (url rewrite), so no helper is needed and no token touches disk.
       credential.helper = lib.mkIf isDarwin "osxkeychain";
