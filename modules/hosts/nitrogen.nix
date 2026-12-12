@@ -14,7 +14,7 @@
       ../../users/mich/nixos.nix
 
       (
-        { config, ... }:
+        { config, pkgs, ... }:
         {
           my.profile = "server";
           # Internet-facing: gates the bogon source-drops (modules/bogons.nix).
@@ -56,6 +56,23 @@
           # on every boot. Needs one-time approval in the admin console.
           services.tailscale.useRoutingFeatures = "server";
           services.tailscale.extraSetFlags = [ "--advertise-exit-node" ];
+
+          # Forwarded tailnet traffic is WireGuard over UDP. With UDP GRO
+          # forwarding on the uplink the kernel hands tailscaled coalesced
+          # batches of packets, which raises exit-node throughput (Tailscale's
+          # advice for exit nodes). The setting is lost at reboot, so it is
+          # applied whenever eth0 appears.
+          systemd.services.exit-node-udp-gro = {
+            description = "UDP GRO forwarding on eth0 for the Tailscale exit node";
+            wantedBy = [ "sys-subsystem-net-devices-eth0.device" ];
+            after = [ "sys-subsystem-net-devices-eth0.device" ];
+            bindsTo = [ "sys-subsystem-net-devices-eth0.device" ];
+            serviceConfig = {
+              Type = "oneshot";
+              RemainAfterExit = true;
+              ExecStart = "${pkgs.ethtool}/bin/ethtool -K eth0 rx-udp-gro-forwarding on rx-gro-list off";
+            };
+          };
 
           # Log packets the reverse-path filter drops: on a public host they
           # are spoofed sources, which is worth seeing in the journal.
