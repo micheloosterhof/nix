@@ -85,6 +85,9 @@
             efiSupport = true;
             efiInstallAsRemovable = true;
             configurationLimit = 5;
+            # A Memtest86+ entry in the boot menu, to test RAM from the
+            # console without a USB stick.
+            memtest86.enable = true;
             device = "nodev";
           };
           boot.loader.efi = {
