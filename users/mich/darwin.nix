@@ -17,6 +17,8 @@
       # No auto-capitalization, and no period on double space.
       NSAutomaticCapitalizationEnabled = false;
       NSAutomaticPeriodSubstitutionEnabled = false;
+      # No spelling autocorrection.
+      NSAutomaticSpellingCorrectionEnabled = false;
       # Save new documents to local disk, not iCloud, by default.
       NSDocumentSaveNewDocumentsToCloud = false;
       # Force 24-hour clock display regardless of region.
