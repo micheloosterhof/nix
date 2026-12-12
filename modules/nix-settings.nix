@@ -148,12 +148,21 @@ let
   expireBuildLogs = {
     nix.buildLogRetention = "14d";
   };
+
+  # The gc deletes old system generations but leaves their entries in the
+  # boot menu, where picking one fails. Rewriting the menu from the profile
+  # after each gc drops them.
+  pruneBootEntries = {
+    systemd.services.nix-gc.serviceConfig.ExecStartPost =
+      "/nix/var/nix/profiles/system/bin/switch-to-configuration boot";
+  };
 in
 {
   flake.modules.nixos.base.imports = [
     shared
     adminOnlyDaemon
     expireBuildLogs
+    pruneBootEntries
   ];
   flake.modules.nixos.container.imports = [
     shared
