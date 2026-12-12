@@ -29,4 +29,8 @@ jobs:
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
 
-      - run: nix flake check --all-systems
+      # --no-update-lock-file fails the check when flake.lock does not cover
+      # every input, where the default would lock the missing ones in the
+      # runner and pass. --no-use-registries keeps input resolution to the
+      # lock alone.
+      - run: nix flake check --all-systems --no-update-lock-file --no-use-registries
