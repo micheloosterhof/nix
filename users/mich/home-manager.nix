@@ -336,6 +336,10 @@ in
           ControlMaster = "auto";
           ControlPath = "~/.ssh/%r@%h:%p";
           ControlPersist = "yes";
+          # Probe the server every minute and give up after two misses, so a
+          # master whose network went away exits and the next ssh reconnects.
+          ServerAliveInterval = 60;
+          ServerAliveCountMax = 2;
         }
         # Sign with Secure Enclave-backed (sk-type) keys via the system
         # provider, and force mlkem768x25519-sha256 ahead of Apple's
