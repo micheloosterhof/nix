@@ -57,7 +57,8 @@ export EDITOR=${VISUAL}
 export PAGER=less
 
 # Don’t clear the screen after quitting a manual page
-export MANPAGER="less -X";
+# and show bold text in red and underlined text in blue
+export MANPAGER="less -X --use-color -Dd+r -Du+b";
 
 [ -d ${HOME}/.tmp ] && export TMPDIR="${HOME}/.tmp"
 [ -d ${HOME}/.log ] && export LOGDIR="${HOME}/.log/"
