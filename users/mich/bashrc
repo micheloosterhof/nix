@@ -114,6 +114,11 @@ fi
 
 case $OS in
 linux)
+  # memcap 6G <command>: run a command that is killed alone when it uses
+  # more than the given memory, instead of dragging the host into swap.
+  memcap () { systemd-run --user --scope --quiet --collect -p MemoryMax="$1" -p MemorySwapMax=0 -- "${@:2}"; }
+  # nonet <command>: run a command with no network but loopback.
+  nonet () { systemd-run --user --quiet --collect --wait --pty --pipe --same-dir -E PATH="$PATH" -p PrivateNetwork=yes -- "$@"; }
 ;;
 darwin)
   # /usr/bin/top is setuid root, so macOS ncurses ignores ~/.terminfo and
