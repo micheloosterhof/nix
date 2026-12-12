@@ -33,7 +33,7 @@ on the command line or export them):
 |---|---|
 | `make remote/deploy NIXNAME=<host>` | copy → test → switch in one command |
 | `make remote/copy` | rsync this repo into the remote host at `/nix-config` (`--delete` + `.gitignore` excludes) |
-| `make remote/test` | `nixos-rebuild test` on the remote host — no boot entry, so a config that kills the network is survivable by a console reboot |
+| `make remote/test` | activate on the remote host with no boot entry; the host reverts to the system it was running unless this machine confirms over a fresh ssh connection within 120 seconds (`modules/guarded-test.sh`) |
 | `make remote/switch` | `nixos-rebuild switch` on the remote host (`remote/copy` first) |
 | `make remote/secrets` | rsync `~/.gnupg` and `~/.ssh` to the remote host |
 

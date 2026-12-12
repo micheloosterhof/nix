@@ -260,14 +260,23 @@ remote/switch: remote/check-addr remote/check-name ## Run nixos-rebuild switch o
 		sudo NIXPKGS_ALLOW_UNSUPPORTED_SYSTEM=1 nixos-rebuild switch --flake \"/nix-config#${NIXNAME}\" \
 	"
 
-# Activate without a boot entry: if the new config kills the network, a
-# provider-console reboot lands back on the old system. Run this before
-# remote/switch on hosts where a bad switch means a trip to the console.
+# Activate without a boot entry, and revert unless this machine can still
+# reach the host afterwards. The host builds the config and activates it in
+# a detached unit, so a dropped ssh session cannot stop activation halfway.
+# The loop then confirms over fresh connections (ControlPath=none: an
+# existing master socket would hide a config that blocks new logins). With
+# no confirmation in 120 seconds the host re-activates the system it was
+# running, so a config that kills the network undoes itself.
 .PHONY: remote/test
-remote/test: remote/check-addr remote/check-name ## Run nixos-rebuild test on the remote host (no boot entry; remote/copy first)
-	$(SSH_CMD) $(NIXUSER)@$(REMOTE_ADDR) " \
-		sudo NIXPKGS_ALLOW_UNSUPPORTED_SYSTEM=1 nixos-rebuild test --flake \"/nix-config#${NIXNAME}\" \
-	"
+remote/test: remote/check-addr remote/check-name ## Activate on the remote host without a boot entry; reverts unless reachable (remote/copy first)
+	$(SSH_CMD) $(NIXUSER)@$(REMOTE_ADDR) "sudo bash /nix-config/modules/guarded-test.sh start $(NIXNAME)"
+	@for try in $$(seq 60); do \
+		$(SSH_CMD) -o ControlPath=none -o ConnectTimeout=5 $(NIXUSER)@$(REMOTE_ADDR) \
+			"sudo bash /nix-config/modules/guarded-test.sh confirm"; \
+		case $$? in 0) exit 0 ;; 2) exit 1 ;; esac; \
+		sleep 5; \
+	done; \
+	echo "error: could not confirm; the host reverts by itself"; exit 1
 
 .PHONY: remote/deploy
 remote/deploy: remote/copy remote/test remote/switch ## Copy, test, and switch a remote host (NIXNAME=<host>)
