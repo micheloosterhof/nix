@@ -57,6 +57,7 @@
       # partition auto-grows to the instance's boot disk on first boot
       # (boot.growPartition + autoResize, also from that profile).
       image.repart = {
+        enable = true;
         name = "nixos-gce";
         partitions = {
           "10-esp" = {
