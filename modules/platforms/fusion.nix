@@ -148,9 +148,11 @@
         # Share our host filesystem. nofail so a VM without the Fusion shared
         # folder configured still boots (otherwise systemd treats .host:/ as a
         # required mount, fails it, and drops to emergency mode).
+        # NixOS ships only the fuse3 mount helper. It takes the program to
+        # run from the device field, as program#source.
         fileSystems."/host" = {
-          fsType = "fuse./run/current-system/sw/bin/vmhgfs-fuse";
-          device = ".host:/";
+          fsType = "fuse3";
+          device = "/run/current-system/sw/bin/vmhgfs-fuse#.host:/";
           options = [
             "umask=22"
             "uid=1000"
