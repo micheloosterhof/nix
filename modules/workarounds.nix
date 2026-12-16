@@ -93,9 +93,27 @@ let
     virtualisation.oci-containers.containers.openhab.environment.EXTRA_JAVA_OPTS =
       "-Djdk.tls.server.enableSessionTicketExtension=false";
   };
+
+  # The vmware-guest module mounts vmblock (drag-and-drop, copy-and-paste)
+  # with type `fuse`, which needs a `mount.fuse` helper, and NixOS ships only
+  # `mount.fuse3`. Without the helper the mount fails on every boot. Retire
+  # when `run-vmblock\x2dfuse.mount` mounts without this package.
+  # @upstream-issue none
+  vmblockMountHelper =
+    { lib, pkgs, ... }:
+    {
+      environment.systemPackages = [
+        (pkgs.runCommand "mount-fuse-helper" { } ''
+          mkdir -p $out/bin
+          ln -s ${lib.getBin pkgs.fuse3}/bin/mount.fuse3 $out/bin/mount.fuse
+        '')
+      ];
+    };
 in
 {
   flake.modules.nixos.openhab.imports = [ openhabSessionTickets ];
+
+  flake.modules.nixos.fusion.imports = [ vmblockMountHelper ];
 
   flake.modules.nixos.base.imports = [
     autoOptimiseStore
