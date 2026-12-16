@@ -130,6 +130,10 @@ in
     # Set Launch Services file associations (also used by home.activation
     # below); in PATH for ad-hoc `duti -x md` style queries.
     pkgs.duti
+    # Container CLI; on macOS it runs containers in a `podman machine` VM
+    # (the package brings vfkit and gvproxy). Linux hosts get podman from
+    # the system config.
+    pkgs.podman
     # CLI to switch audio I/O devices; macOS-only.
     pkgs.switchaudio-osx
     # TUI for the Shure USB mic's hardware DSP (gain, EQ, mute, presets);

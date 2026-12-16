@@ -197,6 +197,9 @@
       "lulu"
       "obs"
       "plex"
+      # GUI for podman. Its "Apple container" extension (Extensions >
+      # Catalog) also lists the containers of Apple's `container` runtime.
+      "podman-desktop"
       "plex-media-server"
       "signal"
       "slack"
