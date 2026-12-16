@@ -62,10 +62,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Rex terminal multiplexer (preview channel, matching Rex.app on neon).
-    # Provides the Linux x86_64/aarch64 binary and home-manager/NixOS modules.
+    # Rex terminal multiplexer (stable channel, matching Rex.app on neon).
+    # Provides the prebuilt binary for Linux and macOS and the
+    # home-manager/NixOS modules.
     rex = {
-      url = "https://pkgs.superlogical.com/rex/nix/preview.tar.gz";
+      url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
