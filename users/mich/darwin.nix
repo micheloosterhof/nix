@@ -201,9 +201,6 @@
       # Catalog) also lists the containers of Apple's `container` runtime.
       "podman-desktop"
       "plex-media-server"
-      # Rex.app, plus the `rex` command and its shell completions, linked
-      # from the app bundle so the CLI and the app are one version.
-      "rex-app"
       "signal"
       "slack"
       "spotify"
