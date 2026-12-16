@@ -15,6 +15,7 @@ in
       config.flake.modules.nixos.base
       config.flake.modules.nixos.vm
       config.flake.modules.nixos.fusion
+      config.flake.modules.nixos.rex
 
       # Exposes system.build.vmwareImage. Upstreamed into nixpkgs in 25.05;
       # was previously imported via nixos-generators.

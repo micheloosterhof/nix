@@ -1,8 +1,8 @@
-# ABOUTME: Personal Rex server for mich on every server host, over SSH only
-# ABOUTME: (local 0600 Unix socket, no direct network or Tailscale listeners).
+# ABOUTME: Personal Rex server for mich on every server host and on dev, over
+# ABOUTME: SSH only (local 0600 Unix socket, no direct network or Tailscale listeners).
 { inputs, ... }:
-{
-  flake.modules.nixos.server = {
+let
+  shared = {
     # Keep mich's systemd user manager (and therefore the personal rex server)
     # running at boot and across SSH disconnects/logouts.
     users.users.mich.linger = true;
@@ -21,4 +21,10 @@
       programs.rex.sshGuard = false;
     };
   };
+in
+{
+  flake.modules.nixos.server = shared;
+
+  # Composed into a single host that is not a server (dev).
+  flake.modules.nixos.rex = shared;
 }
