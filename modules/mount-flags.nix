@@ -1,4 +1,4 @@
-# ABOUTME: Trial of restrictive mount flags on the directories that hold only
+# ABOUTME: Restrictive mount flags on the server directories that hold only
 # ABOUTME: data: no programs, set-uid files or device nodes in /tmp and /var/log.
 { ... }:
 let
@@ -16,7 +16,7 @@ let
   };
 in
 {
-  flake.modules.nixos.mountFlags.fileSystems = {
+  flake.modules.nixos.server.fileSystems = {
     "/tmp" = dataOnly "/tmp";
     "/var/log" = dataOnly "/var/log";
   };
