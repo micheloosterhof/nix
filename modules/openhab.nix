@@ -40,11 +40,16 @@
       "d /var/lib/openhab/addons 0755 root root -"
     ];
 
-    # openHAB runs with host networking, so open its UI ports on the host
+    # openHAB runs with host networking, so open its UI port on the host
     # (also reachable over tailscale, which this doesn't cover per-interface).
-    networking.firewall.allowedTCPPorts = [
-      8080
-      8443
-    ];
+    networking.firewall.allowedTCPPorts = [ 8443 ];
+
+    # The UI is used over HTTPS. Plain HTTP on 8080 stays up only because the
+    # image's health check asks http://localhost:8080/, and openHAB binds both
+    # ports to every address. Refuse 8080 from anywhere but loopback, ahead of
+    # the rules that accept whole trusted interfaces.
+    networking.firewall.extraCommands = ''
+      ip46tables -I nixos-fw 1 ! -i lo -p tcp --dport 8080 -j nixos-fw-refuse
+    '';
   };
 }
