@@ -30,6 +30,10 @@ let
         # Upstream's container base: boot.isContainer, minimal profile, /init
         # symlink handling and system.build.tarball.
         "${inputs.nixpkgs}/nixos/modules/profiles/docker-container.nix"
+        # No perl: /etc comes from an overlay mount and users from userborn,
+        # in place of the two perl scripts in the activation, and the build
+        # fails if any store path named perl is left in the system.
+        "${inputs.nixpkgs}/nixos/modules/profiles/perlless.nix"
         config.flake.modules.nixos.container
         { my.profile = "server"; }
         { config._module.args = { inherit inputs; }; }
@@ -53,6 +57,21 @@ in
       # is no newer generation to switch to inside an image.
       system.disableInstallerTools = lib.mkDefault true;
       system.switch.enable = lib.mkDefault false;
+
+      # The runtime writes resolv.conf into the image's /etc before /init
+      # runs, and the /etc overlay mounted during activation would cover it.
+      # Carry it into the overlay's writable layer first.
+      system.activationScripts.keepRuntimeResolvConf = ''
+        if ! mountpoint -q /etc && [ -f /etc/resolv.conf ]; then
+          mkdir --parents /.rw-etc/upper
+          cp --preserve=mode /etc/resolv.conf /.rw-etc/upper/resolv.conf
+        fi
+      '';
+      system.activationScripts.etc.deps = [ "keepRuntimeResolvConf" ];
+
+      # No stub /etc/nixos/configuration.nix: the image is built from this
+      # flake, and the stub describes a channel-based rebuild.
+      installer.cloneConfig = false;
 
       # The host runtime owns the container's network, so netfilter is not
       # this system's to program: iptables gets NOPERMISSION.
