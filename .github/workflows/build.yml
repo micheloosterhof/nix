@@ -47,9 +47,11 @@ jobs:
           - host: helium
             runner: ubuntu-latest
             attr: nixosConfigurations.helium.config.system.build.toplevel
+          # `scan` names the closure the CVE scan reads, on main only.
           - host: nitrogen
             runner: ubuntu-latest
             attr: nixosConfigurations.nitrogen.config.system.build.toplevel
+            scan: nixosConfigurations.nitrogen.config.system.build.toplevel
           # Cloud image family: assembled by systemd-repart (no VM, no KVM),
           # so both arches build on stock runners.
           - host: gce-image-x86_64
@@ -58,6 +60,12 @@ jobs:
           - host: gce-image-aarch64
             runner: ubuntu-24.04-arm
             attr: packages.aarch64-linux.gce-image
+          # The lean container image. The archive references no store paths,
+          # so the scan and the SBOM read the system inside it.
+          - host: container-server
+            runner: ubuntu-24.04-arm
+            attr: packages.aarch64-linux.container-server-oci
+            scan: packages.aarch64-linux.container-server-system
     steps:
       - uses: actions/checkout@v7
 
@@ -108,11 +116,11 @@ jobs:
       # database and only fetches the delta.
       - name: NVD cache key
         id: nvd
-        if: matrix.host == 'nitrogen' && github.ref == 'refs/heads/main'
+        if: matrix.scan && github.ref == 'refs/heads/main'
         run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/cache@v6
-        if: matrix.host == 'nitrogen' && github.ref == 'refs/heads/main'
+        if: matrix.scan && github.ref == 'refs/heads/main'
         with:
           path: ~/.cache/vulnix
           key: vulnix-nvd-${{ steps.nvd.outputs.month }}
@@ -128,10 +136,10 @@ jobs:
       # Read it in the step summary; if a finding is accepted, record it in a
       # whitelist file and pass -w.
       - name: scan closure for known CVEs
-        if: matrix.host == 'nitrogen' && github.ref == 'refs/heads/main'
+        if: matrix.scan && github.ref == 'refs/heads/main'
         run: |
           set -uo pipefail
-          path=$(nix build --no-link --print-out-paths ".#${{ matrix.attr }}")
+          path=$(nix build --no-link --print-out-paths ".#${{ matrix.scan }}")
           nix run --inputs-from . nixpkgs#vulnix -- --closure "$path" > vulnix.txt 2>&1 || true
           {
             echo "### CVE scan (vulnix, closure of ${{ matrix.host }})"
@@ -141,10 +149,23 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # gce-image outputs are compressed artifacts whose closures carry no
-      # references, so a diff says nothing — skip them.
+      # Bill of materials of the container image, kept with the run that
+      # built it: every store path in the image's system, in CycloneDX, SPDX
+      # and CSV form.
+      - name: write container image SBOM
+        if: matrix.host == 'container-server' && github.ref == 'refs/heads/main'
+        run: make container/sbom
+
+      - uses: actions/upload-artifact@v7
+        if: matrix.host == 'container-server' && github.ref == 'refs/heads/main'
+        with:
+          name: sbom-container-server
+          path: sbom/
+
+      # gce-image and container-server outputs are archives whose closures
+      # carry no references, so a diff says nothing — skip them.
       - name: diff closure against main
-        if: startsWith(github.ref, 'refs/heads/flake-lock/') && !startsWith(matrix.host, 'gce-image')
+        if: startsWith(github.ref, 'refs/heads/flake-lock/') && !startsWith(matrix.host, 'gce-image') && matrix.host != 'container-server'
         run: |
           set -euo pipefail
           new=$(nix build --no-link --print-out-paths ".#${{ matrix.attr }}")
@@ -159,7 +180,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v7
-        if: startsWith(github.ref, 'refs/heads/flake-lock/') && !startsWith(matrix.host, 'gce-image')
+        if: startsWith(github.ref, 'refs/heads/flake-lock/') && !startsWith(matrix.host, 'gce-image') && matrix.host != 'container-server'
         with:
           name: diff-${{ matrix.host }}
           path: diff.txt
