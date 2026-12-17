@@ -18,7 +18,6 @@ in
       config.flake.modules.nixos.rex
 
       # Trials (modules/experimental/).
-      config.flake.modules.nixos.nts
       config.flake.modules.nixos.rebootWhenStuck
       config.flake.modules.nixos.mountFlags
 
