@@ -132,7 +132,7 @@ in
   ];
 
   # Containers carry no home-manager, so there is no git config to correct.
-  flake.modules.nixos.container.imports = [
+  flake.modules.nixos.containerDev.imports = [
     autoOptimiseStore
   ];
 

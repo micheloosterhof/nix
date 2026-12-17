@@ -164,7 +164,7 @@ in
     expireBuildLogs
     pruneBootEntries
   ];
-  flake.modules.nixos.container.imports = [
+  flake.modules.nixos.containerDev.imports = [
     shared
     adminOnlyDaemon
     expireBuildLogs

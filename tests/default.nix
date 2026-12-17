@@ -20,6 +20,7 @@ let
 
   gce = (self.lib.gceSystem "x86_64-linux").config;
   container = (self.lib.containerSystem "aarch64-linux").config;
+  containerDev = (self.lib.containerDevSystem "aarch64-linux").config;
 
   homePackageNames = cfg: map (p: p.pname or p.name) cfg.home-manager.users.mich.home.packages;
 
@@ -648,6 +649,27 @@ lib.runTests {
   testContainerChannelInitOff = {
     expr = container.systemd.services.nix-channel-init.enable;
     expected = false;
+  };
+
+  # The production image is replaced, never rebuilt from inside, so it carries
+  # no nix: nixpkgs turns nix on by default and the docker-container profile
+  # adds a unit that loads the store database with it. The -dev variant keeps
+  # both for debugging.
+  testContainerNixOff = {
+    expr = container.nix.enable;
+    expected = false;
+  };
+  testContainerRegisterNixPathsOff = {
+    expr = container.systemd.services.register-nix-paths.enable;
+    expected = false;
+  };
+  testContainerDevNixOn = {
+    expr = containerDev.nix.enable;
+    expected = true;
+  };
+  testContainerDevImageOciIsDrv = {
+    expr = lib.isDerivation self.packages.aarch64-linux.container-server-dev-oci;
+    expected = true;
   };
 
   # The GCE image output family: a headless server image builds on both the

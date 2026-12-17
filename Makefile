@@ -347,10 +347,13 @@ gce/upload: ## Upload + register the GCE image (set GCE_BUCKET, GCE_PROJECT)
 # path. aarch64 by default because Apple's `container` is Apple silicon only;
 # podman on an x86_64 host wants the other arch. The rootfs tarball that
 # docker and podman import is `container-server` in the same package set.
+# CONTAINER_IMAGE picks the variant: container-server is the lean image,
+# container-server-dev adds nix and the rebuild tools.
 CONTAINER_ARCH ?= aarch64-linux
+CONTAINER_IMAGE ?= container-server
 .PHONY: container/image
-container/image: ## Build the container OCI archive; prints /nix/store path (CONTAINER_ARCH=aarch64-linux|x86_64-linux)
-	@nix build --no-link --print-out-paths ".#packages.$(CONTAINER_ARCH).container-server-oci"
+container/image: ## Build the container OCI archive; prints /nix/store path (CONTAINER_ARCH=aarch64-linux|x86_64-linux, CONTAINER_IMAGE=container-server|container-server-dev)
+	@nix build --no-link --print-out-paths ".#packages.$(CONTAINER_ARCH).$(CONTAINER_IMAGE)-oci"
 
 # Write a software bill of materials for the container image: every store
 # path in the system the image holds, with name, version and CPE, in
@@ -361,14 +364,14 @@ SBOM_DIR ?= sbom
 container/sbom: ## Write an SBOM of the container image into ./sbom (CycloneDX, SPDX, CSV)
 	@mkdir -p "$(SBOM_DIR)"
 	nix run --inputs-from . nixpkgs#sbomnix -- \
-		".#packages.$(CONTAINER_ARCH).container-server-system" \
-		--cdx "$(SBOM_DIR)/container-server.cdx.json" \
-		--spdx "$(SBOM_DIR)/container-server.spdx.json" \
-		--csv "$(SBOM_DIR)/container-server.csv"
+		".#packages.$(CONTAINER_ARCH).$(CONTAINER_IMAGE)-system" \
+		--cdx "$(SBOM_DIR)/$(CONTAINER_IMAGE).cdx.json" \
+		--spdx "$(SBOM_DIR)/$(CONTAINER_IMAGE).spdx.json" \
+		--csv "$(SBOM_DIR)/$(CONTAINER_IMAGE).csv"
 
 # Load the built archive into Apple's container runtime. `image load` replaces
 # an existing tag, so a rebuild needs no cleanup first. Run it with
-# `container run --cap-add SYS_ADMIN container-server:latest`: SYS_ADMIN is
+# `container run --cap-add SYS_ADMIN $(CONTAINER_IMAGE):latest`: SYS_ADMIN is
 # what lets the NixOS activation script mount /run.
 .PHONY: container/load
 container/load: ## Build the OCI archive and load it into Apple's `container`
@@ -382,7 +385,7 @@ CONTAINER_NAME ?= nixos
 .PHONY: container/run
 container/run: container/load ## Build, load and boot the container (CONTAINER_NAME=nixos)
 	container rm -f "$(CONTAINER_NAME)" >/dev/null 2>&1 || true
-	container run -d --name "$(CONTAINER_NAME)" --cap-add SYS_ADMIN container-server:latest
+	container run -d --name "$(CONTAINER_NAME)" --cap-add SYS_ADMIN $(CONTAINER_IMAGE):latest
 
 # Open a shell inside the running container. The image has no /bin/sh until
 # the activation script creates one, and a non-login shell gets no PATH, so

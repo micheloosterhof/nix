@@ -147,7 +147,9 @@ are unrelated to the fleet.)
    an image (`container image load -i result`). docker, podman, k8s and
    Apple's `container` are runtimes for these, not separate targets.
    Deliberately a bare base (no user, ssh or services yet) — workloads get
-   layered on next. Starts at `stateVersion = "26.05"` (new artifact family,
+   layered on next. The image is replaced, never rebuilt from inside, so it
+   carries no nix and no rebuild tools; `container-server-dev` (and its
+   `-oci`) is the same system with both, for debugging. Starts at `stateVersion = "26.05"` (new artifact family,
    no 2020-era state to preserve).
 
 3. **Cloud images** — `packages.<linux-system>.gce-image`
