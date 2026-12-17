@@ -17,6 +17,9 @@ in
       config.flake.modules.nixos.fusion
       config.flake.modules.nixos.rex
 
+      # Trials (modules/experimental/).
+      config.flake.modules.nixos.nts
+
       # Exposes system.build.vmwareImage. Upstreamed into nixpkgs in 25.05;
       # was previously imported via nixos-generators.
       "${inputs.nixpkgs}/nixos/modules/virtualisation/vmware-image.nix"
