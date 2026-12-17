@@ -19,6 +19,7 @@ in
 
       # Trials (modules/experimental/).
       config.flake.modules.nixos.nts
+      config.flake.modules.nixos.rebootWhenStuck
 
       # Exposes system.build.vmwareImage. Upstreamed into nixpkgs in 25.05;
       # was previously imported via nixos-generators.
