@@ -29,6 +29,10 @@
       # installed here either (fonts.packages is empty by default).
       fonts.fontconfig.enable = false;
 
+      # A kernel panic halts the machine by default, and nobody watches a
+      # headless server's console. Reboot ten seconds after a panic instead.
+      boot.kernel.sysctl."kernel.panic" = 10;
+
       # /tmp lives on the root disk (no tmpfs: RAM is scarce on these boxes),
       # so empty it at boot instead of letting files outlive reboots.
       boot.tmp.cleanOnBoot = true;
