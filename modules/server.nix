@@ -33,6 +33,11 @@
       # headless server's console. Reboot ten seconds after a panic instead.
       boot.kernel.sysctl."kernel.panic" = 10;
 
+      # systemd resets the hardware watchdog timer as long as it runs. When it
+      # stops for a minute (kernel hang, frozen init), the hardware resets the
+      # machine. A machine without a watchdog device ignores the setting.
+      systemd.settings.Manager.RuntimeWatchdogSec = "60s";
+
       # /tmp lives on the root disk (no tmpfs: RAM is scarce on these boxes),
       # so empty it at boot instead of letting files outlive reboots.
       boot.tmp.cleanOnBoot = true;
