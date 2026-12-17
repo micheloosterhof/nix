@@ -2274,6 +2274,21 @@ resolving the storage dir from config with a `hasAttrByPath` fallback.
   Makefile; `eth0.useDHCP` covers v4 only — dual-stack subnets need
   the v6 enable; watch the google-guest-agent v2 ("core plugin")
   rewrite land in a lock bump via the closure diff.
+- **TPM-sealed disk encryption on the GCE image** (Talos Linux review,
+  2026-12-17; Michel: do this) — encrypt the data partition with LUKS2
+  and seal the key to the vTPM, bound to PCR 7 (Secure Boot state) plus
+  a *signed* PCR 11 policy, the way Talos does: PCR 11 measures the UKI
+  sections and the boot phases, and the policy is signed with a PCR
+  signing key, so the disk unlocks only for a UKI we signed and an image
+  update needs no re-enrollment. The image already has the signed UKI
+  and the vTPM; the missing parts are `systemd-measure` signing in the
+  UKI build (a second key beside the Secure Boot one, which upgrades
+  must keep), a repart `Encrypt=tpm2` partition, and
+  `systemd-cryptenroll`/`systemd-repart` enrolling on first boot.
+  Decide what is encrypted (root, or only `/var`) and whether the key
+  unseals in the initrd only. The bare-metal sibling is the
+  "Unattended disk encryption via TPM2" item under Servers and VMs,
+  which binds PCR 7 + 15 instead.
 - **GPU GCE image variant (`gce-gpu`)** — a separate x86_64 image for GCP GPU
   instances (T4/L4/V100/A100/H100; GCP has no aarch64 GPUs), layering the
   NVIDIA datacenter driver + CUDA onto the existing base+server+gce
