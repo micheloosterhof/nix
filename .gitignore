@@ -5,6 +5,7 @@
 *.local.md
 backup.tar.gz*
 result
+sbom/
 .treefmt
 .treefmt.stamp
 iso/nixos.iso

@@ -352,6 +352,20 @@ CONTAINER_ARCH ?= aarch64-linux
 container/image: ## Build the container OCI archive; prints /nix/store path (CONTAINER_ARCH=aarch64-linux|x86_64-linux)
 	@nix build --no-link --print-out-paths ".#packages.$(CONTAINER_ARCH).container-server-oci"
 
+# Write a software bill of materials for the container image: every store
+# path in the system the image holds, with name, version and CPE, in
+# CycloneDX, SPDX and CSV form. sbomnix evaluates the flake itself, so the
+# list always matches what `container/image` builds from the same checkout.
+SBOM_DIR ?= sbom
+.PHONY: container/sbom
+container/sbom: ## Write an SBOM of the container image into ./sbom (CycloneDX, SPDX, CSV)
+	@mkdir -p "$(SBOM_DIR)"
+	nix run --inputs-from . nixpkgs#sbomnix -- \
+		".#packages.$(CONTAINER_ARCH).container-server-system" \
+		--cdx "$(SBOM_DIR)/container-server.cdx.json" \
+		--spdx "$(SBOM_DIR)/container-server.spdx.json" \
+		--csv "$(SBOM_DIR)/container-server.csv"
+
 # Load the built archive into Apple's container runtime. `image load` replaces
 # an existing tag, so a rebuild needs no cleanup first. Run it with
 # `container run --cap-add SYS_ADMIN container-server:latest`: SYS_ADMIN is

@@ -103,6 +103,10 @@
       {
         packages.container-server = containerSystem.config.system.build.tarball;
 
+        # The system inside both images, as a target whose closure is what the
+        # images contain: the archives themselves reference no store paths.
+        packages.container-server-system = toplevel;
+
         packages.container-server-oci =
           pkgs.runCommand "container-server-oci" { nativeBuildInputs = [ pkgs.skopeo ]; }
             ''
