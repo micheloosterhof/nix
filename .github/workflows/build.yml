@@ -33,25 +33,36 @@ jobs:
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
+      # Per entry: `attr` is what the job builds. `closure` is the attr whose
+      # runtime closure describes the result -- the same attr for a host; left
+      # out where the output is an archive that references no store paths and
+      # nothing else stands in for it. The steps that read a closure (diff on
+      # lock bumps, and on main the CVE scan, SBOM and dependency snapshot)
+      # run only where it is set, the last three only where their flag is.
       matrix:
         include:
           - host: vm-aarch64-fusion
             runner: ubuntu-24.04-arm
             attr: nixosConfigurations.vm-aarch64-fusion.config.system.build.toplevel
+            closure: nixosConfigurations.vm-aarch64-fusion.config.system.build.toplevel
           - host: vm-aarch64-utm
             runner: ubuntu-24.04-arm
             attr: nixosConfigurations.vm-aarch64-utm.config.system.build.toplevel
+            closure: nixosConfigurations.vm-aarch64-utm.config.system.build.toplevel
           - host: vm-aarch64-apple
             runner: ubuntu-24.04-arm
             attr: nixosConfigurations.vm-aarch64-apple.config.system.build.toplevel
+            closure: nixosConfigurations.vm-aarch64-apple.config.system.build.toplevel
           - host: helium
             runner: ubuntu-latest
             attr: nixosConfigurations.helium.config.system.build.toplevel
-          # `scan` names the closure the CVE scan reads, on main only.
+            closure: nixosConfigurations.helium.config.system.build.toplevel
           - host: nitrogen
             runner: ubuntu-latest
             attr: nixosConfigurations.nitrogen.config.system.build.toplevel
-            scan: nixosConfigurations.nitrogen.config.system.build.toplevel
+            closure: nixosConfigurations.nitrogen.config.system.build.toplevel
+            scan: true
+            snapshot: true
           # Cloud image family: assembled by systemd-repart (no VM, no KVM),
           # so both arches build on stock runners.
           - host: gce-image-x86_64
@@ -61,11 +72,13 @@ jobs:
             runner: ubuntu-24.04-arm
             attr: packages.aarch64-linux.gce-image
           # The lean container image. The archive references no store paths,
-          # so the scan and the SBOM read the system inside it.
+          # so the system inside it stands in as the closure.
           - host: container-server
             runner: ubuntu-24.04-arm
             attr: packages.aarch64-linux.container-server-oci
-            scan: packages.aarch64-linux.container-server-system
+            closure: packages.aarch64-linux.container-server-system
+            scan: true
+            sbom: true
     steps:
       - uses: actions/checkout@v7
 
@@ -97,13 +110,13 @@ jobs:
       # matrix build here reuses the closure this job just built. The nix
       # build is a cache hit that only resolves the store path.
       - name: submit dependency snapshot
-        if: matrix.host == 'nitrogen' && github.ref == 'refs/heads/main'
+        if: matrix.snapshot && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          path=$(nix build --no-link --print-out-paths ".#${{ matrix.attr }}")
+          path=$(nix build --no-link --print-out-paths ".#${{ matrix.closure }}")
           ./.github/scripts/nix-deps-snapshot.sh "${{ matrix.host }}" "$path" > snapshot.json
           gh api --method POST \
             -H "Accept: application/vnd.github+json" \
@@ -139,7 +152,7 @@ jobs:
         if: matrix.scan && github.ref == 'refs/heads/main'
         run: |
           set -uo pipefail
-          path=$(nix build --no-link --print-out-paths ".#${{ matrix.scan }}")
+          path=$(nix build --no-link --print-out-paths ".#${{ matrix.closure }}")
           nix run --inputs-from . nixpkgs#vulnix -- --closure "$path" > vulnix.txt 2>&1 || true
           {
             echo "### CVE scan (vulnix, closure of ${{ matrix.host }})"
@@ -149,27 +162,29 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # Bill of materials of the container image, kept with the run that
-      # built it: every store path in the image's system, in CycloneDX, SPDX
-      # and CSV form.
-      - name: write container image SBOM
-        if: matrix.host == 'container-server' && github.ref == 'refs/heads/main'
-        run: make container/sbom
+      # Bill of materials, kept with the run that built it: every store path
+      # in the closure, in CycloneDX, SPDX and CSV form.
+      - name: write SBOM
+        if: matrix.sbom && github.ref == 'refs/heads/main'
+        run: |
+          mkdir sbom
+          nix run --inputs-from . nixpkgs#sbomnix -- ".#${{ matrix.closure }}" \
+            --cdx "sbom/${{ matrix.host }}.cdx.json" \
+            --spdx "sbom/${{ matrix.host }}.spdx.json" \
+            --csv "sbom/${{ matrix.host }}.csv"
 
       - uses: actions/upload-artifact@v7
-        if: matrix.host == 'container-server' && github.ref == 'refs/heads/main'
+        if: matrix.sbom && github.ref == 'refs/heads/main'
         with:
-          name: sbom-container-server
+          name: sbom-${{ matrix.host }}
           path: sbom/
 
-      # gce-image and container-server outputs are archives whose closures
-      # carry no references, so a diff says nothing — skip them.
       - name: diff closure against main
-        if: startsWith(github.ref, 'refs/heads/flake-lock/') && !startsWith(matrix.host, 'gce-image') && matrix.host != 'container-server'
+        if: startsWith(github.ref, 'refs/heads/flake-lock/') && matrix.closure
         run: |
           set -euo pipefail
-          new=$(nix build --no-link --print-out-paths ".#${{ matrix.attr }}")
-          old=$(nix build --fallback --no-link --print-out-paths "./base#${{ matrix.attr }}")
+          new=$(nix build --no-link --print-out-paths ".#${{ matrix.closure }}")
+          old=$(nix build --fallback --no-link --print-out-paths "./base#${{ matrix.closure }}")
           # diff-closures colors unconditionally (ignores NO_COLOR and tty)
           nix store diff-closures "$old" "$new" | perl -pe 's/\e\[[0-9;]*m//g' | tee diff.txt
           {
@@ -180,7 +195,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v7
-        if: startsWith(github.ref, 'refs/heads/flake-lock/') && !startsWith(matrix.host, 'gce-image') && matrix.host != 'container-server'
+        if: startsWith(github.ref, 'refs/heads/flake-lock/') && matrix.closure
         with:
           name: diff-${{ matrix.host }}
           path: diff.txt
