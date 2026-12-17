@@ -2289,6 +2289,15 @@ resolving the storage dir from config with a `hasAttrByPath` fallback.
   unseals in the initrd only. The bare-metal sibling is the
   "Unattended disk encryption via TPM2" item under Servers and VMs,
   which binds PCR 7 + 15 instead.
+- **Build the GCE image twice and compare** (Talos Linux review,
+  2026-12-17; Michel: interesting) — Talos builds every artifact twice,
+  once without cache, and runs `diffoscope` on the pair. Ours: a CI step
+  running `nix build --rebuild` on `gce-image` (and the UKI), with
+  diffoscope on a mismatch. A reproducible image means the published
+  image can be checked against the flake revision, and a
+  nondeterministic step in the repart pipeline shows up as a diff
+  instead of as a hash that changes for no reason. Signing uses
+  ephemeral keys, so compare the unsigned artifacts.
 - **GPU GCE image variant (`gce-gpu`)** — a separate x86_64 image for GCP GPU
   instances (T4/L4/V100/A100/H100; GCP has no aarch64 GPUs), layering the
   NVIDIA datacenter driver + CUDA onto the existing base+server+gce
