@@ -241,10 +241,12 @@ remote/secrets: remote/check-addr ## rsync ~/.gnupg and ~/.ssh to the remote hos
 # auto-imported by import-tree and break evaluation. --exclude-from=.gitignore
 # skips local build symlinks (.treefmt, result) and local-only files (.envrc,
 # .DS_Store) that don't belong on the target.
+# .git is excluded as a directory and as the pointer file a git worktree has in
+# its place: copied over, that file makes nix fail to open the repository.
 .PHONY: remote/copy
 remote/copy: remote/check-addr ## rsync this repo into the remote host at /nix-config
 	rsync -av --delete -e '$(SSH_CMD)' \
-		--exclude='.git/' \
+		--exclude='.git' \
 		--exclude='.jj/' \
 		--exclude-from=$(MAKEFILE_DIR)/.gitignore \
 		--rsync-path="sudo rsync" \
