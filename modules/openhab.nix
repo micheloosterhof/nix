@@ -7,11 +7,12 @@
     # podman backend (enabled in podman.nix). Host networking lets it
     # auto-discover devices (UPnP/mDNS/KNX); its data lives under
     # /var/lib/openhab (restore the old install's conf/userdata there).
-    # TODO: pin to a specific version/digest instead of latest.
+    # The image is pinned by digest, so a pull can only ever fetch the
+    # release named here; the tag is there for the reader.
     virtualisation.oci-containers = {
       backend = "podman";
       containers.openhab = {
-        image = "openhab/openhab:latest";
+        image = "docker.io/openhab/openhab:5.2.5@sha256:78bb11484098841c7a58fe101507b423d007ca0d17623dd2eea8fa26816a0f81";
         autoStart = true;
         extraOptions = [
           "--net=host"
