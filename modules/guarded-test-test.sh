@@ -16,7 +16,7 @@ fail() {
 # A fake system whose switch-to-configuration runs the given shell body.
 system() {
   mkdir -p "$tmp/$1/bin"
-  printf '#!/usr/bin/env bash\n%s\n' "$2" >"$tmp/$1/bin/switch-to-configuration"
+  printf '#!%s\n%s\n' "$BASH" "$2" >"$tmp/$1/bin/switch-to-configuration"
   chmod +x "$tmp/$1/bin/switch-to-configuration"
 }
 
