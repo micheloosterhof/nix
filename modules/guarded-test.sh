@@ -11,8 +11,8 @@
 # confirmed within CONFIRM_SECONDS and the previous system is active again.
 set -euo pipefail
 
-STATE=/run/guarded-test
-CONFIRM_SECONDS=120
+STATE=${GUARDED_TEST_STATE:-/run/guarded-test}
+CONFIRM_SECONDS=${GUARDED_TEST_CONFIRM_SECONDS:-120}
 
 case "${1:-}" in
 start)
@@ -44,6 +44,9 @@ activate)
     [ -e "$STATE/confirmed" ] && exit 0
     sleep 1
   done
+  # Confirm and timeout both claim the decision with an atomic mkdir, so a
+  # confirm arriving at the deadline cannot succeed while the host reverts.
+  mkdir "$STATE/decided" 2>/dev/null || exit 0
   # No boot entry was written, so a reboot also lands on the old system.
   "$old/bin/switch-to-configuration" test || systemctl reboot
   echo "not confirmed within ${CONFIRM_SECONDS}s; reverted to $old" >"$STATE/gone"
@@ -54,6 +57,13 @@ confirm)
     exit 2
   fi
   [ -e "$STATE/activated" ] || exit 3
+  # A repeated confirm, after an ssh session that dropped on the reply.
+  if [ -e "$STATE/confirmed" ]; then
+    echo "confirmed"
+    exit 0
+  fi
+  # Lost to the timeout: the revert is running, and the next ask sees gone.
+  mkdir "$STATE/decided" 2>/dev/null || exit 3
   touch "$STATE/confirmed"
   echo "confirmed"
   ;;

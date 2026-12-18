@@ -69,6 +69,13 @@
               bash ${../users/mich/claude/merge-settings-test.sh} ${../users/mich/claude/merge-settings.sh}
               touch $out
             '';
+
+        # guarded-test.sh decides on a remote host whether a config stays;
+        # the test pins that a confirm racing the timeout never wins.
+        guarded-test = pkgs.runCommand "guarded-test" { } ''
+          bash ${../modules/guarded-test-test.sh} ${../modules/guarded-test.sh}
+          touch $out
+        '';
       };
     };
 }
