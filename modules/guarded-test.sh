@@ -16,49 +16,49 @@ CONFIRM_SECONDS=120
 
 case "${1:-}" in
 start)
-	name=${2:?usage: guarded-test.sh start <host>}
-	if systemctl is-active --quiet guarded-test; then
-		echo "an earlier activation is still waiting for its confirmation" >&2
-		exit 1
-	fi
-	new=$(nix build --no-link --print-out-paths \
-		"/nix-config#nixosConfigurations.$name.config.system.build.toplevel")
-	old=$(readlink -f /run/current-system)
-	rm -rf "$STATE"
-	mkdir -p "$STATE"
-	systemd-run --unit=guarded-test --collect --quiet --service-type=exec \
-		-E LOCALE_ARCHIVE -E PATH \
-		bash "$(readlink -f "$0")" activate "$new" "$old"
-	echo "activating $new; reverts to $old unless confirmed"
-	;;
+  name=${2:?usage: guarded-test.sh start <host>}
+  if systemctl is-active --quiet guarded-test; then
+    echo "an earlier activation is still waiting for its confirmation" >&2
+    exit 1
+  fi
+  new=$(nix build --no-link --print-out-paths \
+    "/nix-config#nixosConfigurations.$name.config.system.build.toplevel")
+  old=$(readlink -f /run/current-system)
+  rm -rf "$STATE"
+  mkdir -p "$STATE"
+  systemd-run --unit=guarded-test --collect --quiet --service-type=exec \
+    -E LOCALE_ARCHIVE -E PATH \
+    bash "$(readlink -f "$0")" activate "$new" "$old"
+  echo "activating $new; reverts to $old unless confirmed"
+  ;;
 activate)
-	new=$2
-	old=$3
-	if ! "$new/bin/switch-to-configuration" test; then
-		"$old/bin/switch-to-configuration" test || true
-		echo "activation failed; reverted to $old" >"$STATE/gone"
-		exit 1
-	fi
-	touch "$STATE/activated"
-	for _ in $(seq "$CONFIRM_SECONDS"); do
-		[ -e "$STATE/confirmed" ] && exit 0
-		sleep 1
-	done
-	# No boot entry was written, so a reboot also lands on the old system.
-	"$old/bin/switch-to-configuration" test || systemctl reboot
-	echo "not confirmed within ${CONFIRM_SECONDS}s; reverted to $old" >"$STATE/gone"
-	;;
+  new=$2
+  old=$3
+  if ! "$new/bin/switch-to-configuration" test; then
+    "$old/bin/switch-to-configuration" test || true
+    echo "activation failed; reverted to $old" >"$STATE/gone"
+    exit 1
+  fi
+  touch "$STATE/activated"
+  for _ in $(seq "$CONFIRM_SECONDS"); do
+    [ -e "$STATE/confirmed" ] && exit 0
+    sleep 1
+  done
+  # No boot entry was written, so a reboot also lands on the old system.
+  "$old/bin/switch-to-configuration" test || systemctl reboot
+  echo "not confirmed within ${CONFIRM_SECONDS}s; reverted to $old" >"$STATE/gone"
+  ;;
 confirm)
-	if [ -e "$STATE/gone" ]; then
-		cat "$STATE/gone" >&2
-		exit 2
-	fi
-	[ -e "$STATE/activated" ] || exit 3
-	touch "$STATE/confirmed"
-	echo "confirmed"
-	;;
+  if [ -e "$STATE/gone" ]; then
+    cat "$STATE/gone" >&2
+    exit 2
+  fi
+  [ -e "$STATE/activated" ] || exit 3
+  touch "$STATE/confirmed"
+  echo "confirmed"
+  ;;
 *)
-	echo "usage: guarded-test.sh start <host> | confirm" >&2
-	exit 64
-	;;
+  echo "usage: guarded-test.sh start <host> | confirm" >&2
+  exit 64
+  ;;
 esac
