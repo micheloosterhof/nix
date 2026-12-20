@@ -205,7 +205,7 @@ image releases become routine.
 ## Updating an existing machine
 
 - **Local host** — `make switch`. Must always work; this is the invariant.
-- **Remote host** — `make remote/copy` then `make remote/switch`, which
+- **Remote host** — `make remote/switch`, which evaluates locally and
   builds *on the target*. One improvement per venue:
   - *CI:* the target substitutes from the cache instead of building.
   - *Local:* `nixos-rebuild --target-host` builds elsewhere and copies the

@@ -2,10 +2,10 @@
 # ABOUTME: Activates a NixOS config without a boot entry and reverts to the
 # ABOUTME: running system unless a fresh ssh connection confirms it in time.
 #
-# Run as root on the target, from the copy of this repo in /nix-config:
-#   guarded-test.sh start <host>   build <host>, then activate it in a
-#                                  detached unit that outlives the ssh session
-#   guarded-test.sh confirm        keep the activated config
+# Run as root on the target, after the system is built into its store:
+#   guarded-test.sh start <system>  activate the built <system> store path in
+#                                   a detached unit that outlives the ssh session
+#   guarded-test.sh confirm         keep the activated config
 # `confirm` exits 0 once confirmed, 3 while activation is still running
 # (ask again), and 2 when the config is gone: activation failed, or nobody
 # confirmed within CONFIRM_SECONDS and the previous system is active again.
@@ -16,13 +16,15 @@ CONFIRM_SECONDS=${GUARDED_TEST_CONFIRM_SECONDS:-120}
 
 case "${1:-}" in
 start)
-  name=${2:?usage: guarded-test.sh start <host>}
+  new=${2:?usage: guarded-test.sh start <system>}
+  if [ ! -x "$new/bin/switch-to-configuration" ]; then
+    echo "$new is not a built NixOS system" >&2
+    exit 1
+  fi
   if systemctl is-active --quiet guarded-test; then
     echo "an earlier activation is still waiting for its confirmation" >&2
     exit 1
   fi
-  new=$(nix build --no-link --print-out-paths \
-    "/nix-config#nixosConfigurations.$name.config.system.build.toplevel")
   old=$(readlink -f /run/current-system)
   rm -rf "$STATE"
   mkdir -p "$STATE"
@@ -68,7 +70,7 @@ confirm)
   echo "confirmed"
   ;;
 *)
-  echo "usage: guarded-test.sh start <host> | confirm" >&2
+  echo "usage: guarded-test.sh start <system> | confirm" >&2
   exit 64
   ;;
 esac

@@ -236,50 +236,56 @@ remote/secrets: remote/check-addr ## rsync ~/.gnupg and ~/.ssh to the remote hos
 		--exclude='environment' \
 		$(HOME)/.ssh/ $(NIXUSER)@$(REMOTE_ADDR):~/.ssh
 
-# copy the Nix configurations into the remote host. --delete keeps /nix-config an
-# exact mirror: stale files from earlier copies would otherwise be
-# auto-imported by import-tree and break evaluation. --exclude-from=.gitignore
-# skips local build symlinks (.treefmt, result) and local-only files (.envrc,
-# .DS_Store) that don't belong on the target.
-# .git is excluded as a directory and as the pointer file a git worktree has in
-# its place: copied over, that file makes nix fail to open the repository.
-.PHONY: remote/copy
-remote/copy: remote/check-addr ## rsync this repo into the remote host at /nix-config
-	rsync -av --delete -e '$(SSH_CMD)' \
-		--exclude='.git' \
-		--exclude='.jj/' \
-		--exclude-from=$(MAKEFILE_DIR)/.gitignore \
-		--rsync-path="sudo rsync" \
-		$(MAKEFILE_DIR)/ $(NIXUSER)@$(REMOTE_ADDR):/nix-config
+# Evaluate the host's config here and build it in the remote host's own store,
+# printing the system's store path. Evaluating here records this checkout's
+# commit (or its -dirty variant) as the system's configurationRevision; like
+# every flake build, it sees only files git tracks. The build runs on the
+# host, so a host of another architecture needs no local builder.
+REMOTE_BUILD = NIX_SSHOPTS='$(SSH_PORT_OPT)' nix build --no-link --print-out-paths \
+	--eval-store auto --store 'ssh-ng://$(NIXUSER)@$(REMOTE_ADDR)' \
+	'$(MAKEFILE_DIR)\#nixosConfigurations.$(NIXNAME).config.system.build.toplevel'
 
-# run the nixos-rebuild switch command. This does NOT copy files so you
-# have to run remote/copy before.
+.PHONY: remote/build
+remote/build: remote/check-addr remote/check-name ## Build the host's config on the remote host; prints its store path
+	@$(REMOTE_BUILD)
+
+# Make the built system the boot default and activate it. Activation runs in
+# a transient unit, as nixos-rebuild does, so a dropped ssh session cannot
+# stop it halfway.
 .PHONY: remote/switch
-remote/switch: remote/check-addr remote/check-name ## Run nixos-rebuild switch on the remote host (remote/copy first)
+remote/switch: remote/check-addr remote/check-name ## Build on the remote host, then switch to it
+	system=$$($(REMOTE_BUILD)) && \
 	$(SSH_CMD) $(NIXUSER)@$(REMOTE_ADDR) " \
-		sudo NIXPKGS_ALLOW_UNSUPPORTED_SYSTEM=1 nixos-rebuild switch --flake \"/nix-config#${NIXNAME}\" \
+		sudo nix-env -p /nix/var/nix/profiles/system --set $$system && \
+		sudo systemd-run --unit=remote-switch --collect --quiet --pipe --wait \
+			--service-type=exec -E LOCALE_ARCHIVE \
+			$$system/bin/switch-to-configuration switch \
 	"
 
 # Activate without a boot entry, and revert unless this machine can still
-# reach the host afterwards. The host builds the config and activates it in
-# a detached unit, so a dropped ssh session cannot stop activation halfway.
+# reach the host afterwards. The host builds the config, receives
+# guarded-test.sh in /run, and activates in a detached unit, so a dropped ssh
+# session cannot stop activation halfway.
 # The loop then confirms over fresh connections (ControlPath=none: an
 # existing master socket would hide a config that blocks new logins). With
 # no confirmation in 120 seconds the host re-activates the system it was
 # running, so a config that kills the network undoes itself.
 .PHONY: remote/test
-remote/test: remote/check-addr remote/check-name ## Activate on the remote host without a boot entry; reverts unless reachable (remote/copy first)
-	$(SSH_CMD) $(NIXUSER)@$(REMOTE_ADDR) "sudo bash /nix-config/modules/guarded-test.sh start $(NIXNAME)"
+remote/test: remote/check-addr remote/check-name ## Build on the remote host, activate without a boot entry; reverts unless reachable
+	system=$$($(REMOTE_BUILD)) && \
+	$(SSH_CMD) $(NIXUSER)@$(REMOTE_ADDR) \
+		"sudo tee /run/guarded-test.sh >/dev/null && sudo bash /run/guarded-test.sh start $$system" \
+		<$(MAKEFILE_DIR)/modules/guarded-test.sh
 	@for try in $$(seq 60); do \
 		$(SSH_CMD) -o ControlPath=none -o ConnectTimeout=5 $(NIXUSER)@$(REMOTE_ADDR) \
-			"sudo bash /nix-config/modules/guarded-test.sh confirm"; \
+			"sudo bash /run/guarded-test.sh confirm"; \
 		case $$? in 0) exit 0 ;; 2) exit 1 ;; esac; \
 		sleep 5; \
 	done; \
 	echo "error: could not confirm; the host reverts by itself"; exit 1
 
 .PHONY: remote/deploy
-remote/deploy: remote/copy remote/test remote/switch ## Copy, test, and switch a remote host (NIXNAME=<host>)
+remote/deploy: remote/test remote/switch ## Test, then switch a remote host (NIXNAME=<host>)
 
 # Build the VMware VMDK and print its /nix/store path. No `result`
 # symlink (--no-link), so old builds GC automatically without manual

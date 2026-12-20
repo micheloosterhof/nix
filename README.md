@@ -46,7 +46,7 @@ sets hostname `dev`. For ongoing updates from inside the VM: `make switch`.
 
 ### Servers
 
-Ongoing deploys (copy → test → switch):
+Ongoing deploys (test → switch):
 
 ```
 make remote/deploy NIXNAME=<host>

@@ -31,11 +31,18 @@ on the command line or export them):
 
 | Target | Purpose |
 |---|---|
-| `make remote/deploy NIXNAME=<host>` | copy → test → switch in one command |
-| `make remote/copy` | rsync this repo into the remote host at `/nix-config` (`--delete` + `.gitignore` excludes) |
-| `make remote/test` | activate on the remote host with no boot entry; the host reverts to the system it was running unless this machine confirms over a fresh ssh connection within 120 seconds (`modules/guarded-test.sh`) |
-| `make remote/switch` | `nixos-rebuild switch` on the remote host (`remote/copy` first) |
+| `make remote/deploy NIXNAME=<host>` | test → switch in one command |
+| `make remote/build` | evaluate the config on this machine, build it in the remote host's store, and print the system's store path |
+| `make remote/test` | build, then activate on the remote host with no boot entry; the host reverts to the system it was running unless this machine confirms over a fresh ssh connection within 120 seconds (`modules/guarded-test.sh`) |
+| `make remote/switch` | build, then make the system the boot default and activate it |
 | `make remote/secrets` | rsync `~/.gnupg` and `~/.ssh` to the remote host |
+
+Evaluation happens in this checkout, so the host records its commit
+(`nixos-version --json`, and the motd on servers), with a `-dirty` suffix
+when the tree has uncommitted changes. As with every flake build, a new
+file must be `git add`ed first. The host builds the result itself, so no
+local builder of its architecture is needed, and it needs no copy of the
+repo.
 
 ## Provisioning a new host
 
