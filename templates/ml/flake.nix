@@ -29,10 +29,12 @@
                   # Linux-only, so with its tests on flax does not evaluate
                   # on aarch64-darwin.
                   (flax.overridePythonAttrs { doCheck = false; })
+                  grain
                   jax
                   jaxlib
                   jupyter
                   optax
+                  orbax-checkpoint
                 ]
               ))
               ruff

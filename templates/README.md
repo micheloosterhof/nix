@@ -26,7 +26,7 @@ From a local checkout of this repo you can also use `.#security`, etc.
 | `go`       | go, gopls, golangci-lint |
 | `python`   | python3, pip, mypy, pyright, ruff |
 | `typescript` | nodejs, typescript, typescript-language-server |
-| `ml`       | python3 with jax, jaxlib (CPU), flax, optax, jupyter; pyright, ruff |
+| `ml`       | python3 with jax, jaxlib (CPU), flax, optax, orbax-checkpoint, grain, jupyter; pyright, ruff |
 
 Each template pins its own `nixpkgs`, so the project owns and can evolve its
 environment independently of this config.
