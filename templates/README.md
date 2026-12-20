@@ -21,6 +21,7 @@ From a local checkout of this repo you can also use `.#security`, etc.
 | `security` | ghidra, jadx, hashcat, unicorn |
 | `biotools` | bwa, minimap2, samtools, bcftools, htslib, fastp, fastqc |
 | `cowrie`   | inetutils (telnet/ftp/tftp clients for testing listeners) |
+| `ml`       | python3 with jax, jaxlib (CPU) |
 
 Each template pins its own `nixpkgs`, so the project owns and can evolve its
 environment independently of this config.

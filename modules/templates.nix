@@ -27,6 +27,10 @@
       path = ../templates/python;
       description = "Python dev shell";
     };
+    ml = {
+      path = ../templates/ml;
+      description = "Machine learning dev shell (Python with JAX)";
+    };
     typescript = {
       path = ../templates/typescript;
       description = "TypeScript dev shell";
