@@ -10,9 +10,10 @@ Build, deploy, and maintenance. Everything goes through the `Makefile`; run
 without persisting a boot entry; `make build` only builds; `make check` runs
 the activation checks without switching.
 
-The local config name (`LOCAL_NAME`) is picked automatically:
-`neon` on Darwin, `$(NIXNAME)` on Linux (default
-`vm-aarch64-fusion`, so a rebuild inside the dev VM needs no arguments).
+The local config name (`LOCAL_NAME`) is `neon` on Darwin. On Linux it
+defaults to `vm-aarch64-fusion`, so a rebuild inside the Fusion dev VM needs
+no arguments; in another VM pass it, e.g. `make switch
+LOCAL_NAME=vm-aarch64-utm`.
 
 Every activation prints a `nix store diff-closures` of what is about to
 change (`modules/diff.nix`) and warns when a kernel/initrd change makes a
@@ -24,7 +25,7 @@ The `remote/*` targets work for any ssh-reachable NixOS host — the VMs,
 helium, nitrogen. They are parameterized by environment variables (pass them
 on the command line or export them):
 
-- `NIXNAME` — the nixosConfiguration to build (required for build/switch targets)
+- `NIXNAME` — the nixosConfiguration to build (required, no default; only `remote/secrets` runs without it)
 - `NIXADDR` — the host's address (defaults to `NIXNAME` for `~/.ssh/config` aliases like `nitrogen` and `helium`)
 - `NIXPORT` — ssh port (optional; defaults to `~/.ssh/config`, or 22)
 - `NIXUSER` — ssh user (default `mich`)
@@ -60,7 +61,7 @@ without console steps.
 
 ### Fusion dev VM from an image
 
-`make vm/launch` builds a VMware VMDK directly from `$(NIXNAME)` (via
+`make vm/launch` builds a VMware VMDK directly from `vm-aarch64-fusion` (via
 nixpkgs' `vmware-image.nix` module) and drops it into
 `~/Virtual Machines.localized/$(VM_NAME).vmwarevm/`, copying
 `modules/hosts/dev.vmx` in as the `.vmx` template only if one isn't already

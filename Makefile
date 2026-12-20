@@ -1,8 +1,10 @@
-# Connectivity info for a remote host (VM, bare metal, or cloud).
-# NIXADDR defaults to NIXNAME when NIXNAME is passed explicitly (for
-# ~/.ssh/config aliases like nitrogen and helium). NIXPORT is optional; when
-# unset, ssh uses the port from ~/.ssh/config (or 22).
-NIXADDR ?= unset
+# The remote host for the remote/* targets (VM, bare metal, or cloud).
+# NIXNAME is its nixosConfiguration and has no default, so a forgotten
+# NIXNAME fails instead of reaching the wrong machine. NIXADDR defaults to
+# NIXNAME (for ~/.ssh/config aliases like nitrogen and helium). NIXPORT is
+# optional; when unset, ssh uses the port from ~/.ssh/config (or 22).
+NIXNAME ?=
+NIXADDR ?= $(NIXNAME)
 NIXPORT ?=
 NIXUSER ?= mich
 
@@ -12,28 +14,13 @@ MAKEFILE_DIR := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 # We need to do some OS switching below.
 UNAME := $(shell uname)
 
-# NIXNAME identifies the remote host's nixosConfiguration, used by the
-# remote/* targets (any ssh-reachable host: the VMs, helium, nitrogen).
-NIXNAME ?= vm-aarch64-fusion
-
-# Resolve the target address: explicit NIXADDR wins, otherwise fall back to
-# an explicitly passed NIXNAME so `make remote/deploy NIXNAME=nitrogen` works
-# without repeating NIXADDR.
-ifneq ($(NIXADDR),unset)
-  REMOTE_ADDR := $(NIXADDR)
-else ifneq ($(origin NIXNAME),file)
-  REMOTE_ADDR := $(NIXNAME)
-else
-  REMOTE_ADDR := unset
-endif
-
-# LOCAL_NAME identifies the config for the LOCAL host's switch/test targets.
-# On Darwin we always rebuild neon regardless of what NIXNAME is set to for
-# the remote host workflow.
+# LOCAL_NAME identifies the config for the local host's switch/test targets:
+# always neon on Darwin; on Linux the Fusion dev VM unless set, so a rebuild
+# inside that VM needs no arguments.
 ifeq ($(UNAME), Darwin)
   LOCAL_NAME := neon
 else
-  LOCAL_NAME := $(NIXNAME)
+  LOCAL_NAME ?= vm-aarch64-fusion
 endif
 
 # SSH command for established remote hosts: respects ~/.ssh/config (host
@@ -190,19 +177,16 @@ secrets/restore: ## Decrypt backup.tar.gz.age back into ~
 	chmod 600 $(HOME)/.ssh/* || true
 	chmod 700 $(HOME)/.gnupg/* || true
 
-# Every remote/* target refuses to run against the unset placeholder;
-# a stale or forgotten target must fail here, not on the wrong machine.
+# Targets that only need an address accept NIXADDR alone; targets that build
+# a config need NIXNAME (which also supplies the address).
 .PHONY: remote/check-addr
 remote/check-addr:
-	@test "$(REMOTE_ADDR)" != "unset" || { \
-		echo "error: NIXADDR/NIXNAME is not set; pass NIXNAME=<host> (or NIXADDR=<host>)"; exit 1; }
+	@test -n "$(NIXADDR)" || { \
+		echo "error: no remote host; pass NIXNAME=<host> (or NIXADDR=<address>)"; exit 1; }
 
-# Targets that build and activate a config refuse the NIXNAME default, so
-# a forgotten NIXNAME can't build (or switch to) vm-aarch64-fusion on
-# another host.
 .PHONY: remote/check-name
 remote/check-name:
-	@test "$(origin NIXNAME)" != "file" || { \
+	@test -n "$(NIXNAME)" || { \
 		echo "error: NIXNAME is not set; pass NIXNAME=<host>"; exit 1; }
 
 # Provision a fresh NixOS install onto any ssh-reachable Linux (an ISO-booted
@@ -212,15 +196,12 @@ remote/check-name:
 # NOTE: nixos-anywhere kexec needs enough RAM; a tiny host (~1 GB) needs
 # nixos-infect instead.
 .PHONY: remote/provision
-remote/provision: remote/check-addr ## Install NixOS onto a remote host via nixos-anywhere + disko
-	@test "$(origin NIXNAME)" = "command line" || { \
-		echo "error: remote/provision ERASES the target's disks;"; \
-		echo "       pass NIXNAME=<host> explicitly (the default is not accepted here)"; exit 1; }
-	@echo "Provisioning root@$(REMOTE_ADDR) as $(NIXNAME): disks will be repartitioned per its disko spec."
+remote/provision: remote/check-name ## Install NixOS onto a remote host via nixos-anywhere + disko
+	@echo "Provisioning root@$(NIXADDR) as $(NIXNAME): disks will be repartitioned per its disko spec."
 	nix run github:nix-community/nixos-anywhere -- \
 		--flake ".#$(NIXNAME)" \
 		--ssh-port $(PROVISION_PORT) \
-		root@$(REMOTE_ADDR)
+		root@$(NIXADDR)
 
 # copy our secrets into the remote host
 .PHONY: remote/secrets
@@ -230,31 +211,31 @@ remote/secrets: remote/check-addr ## rsync ~/.gnupg and ~/.ssh to the remote hos
 		--exclude='.#*' \
 		--exclude='S.*' \
 		--exclude='*.conf' \
-		$(HOME)/.gnupg/ $(NIXUSER)@$(REMOTE_ADDR):~/.gnupg
+		$(HOME)/.gnupg/ $(NIXUSER)@$(NIXADDR):~/.gnupg
 	# SSH keys
 	rsync -av -e '$(SSH_CMD)' \
 		--exclude='environment' \
-		$(HOME)/.ssh/ $(NIXUSER)@$(REMOTE_ADDR):~/.ssh
+		$(HOME)/.ssh/ $(NIXUSER)@$(NIXADDR):~/.ssh
 
 # Evaluate the host's config here and build it in the remote host's own store,
 # printing the system's store path. Evaluating here records this checkout's
 # commit (or its -dirty variant) as the system's configurationRevision. The build runs on the
 # host, so a host of another architecture needs no local builder.
 REMOTE_BUILD = NIX_SSHOPTS='$(SSH_PORT_OPT)' nix build --no-link --print-out-paths \
-	--eval-store auto --store 'ssh-ng://$(NIXUSER)@$(REMOTE_ADDR)' \
+	--eval-store auto --store 'ssh-ng://$(NIXUSER)@$(NIXADDR)' \
 	'$(MAKEFILE_DIR)\#nixosConfigurations.$(NIXNAME).config.system.build.toplevel'
 
 .PHONY: remote/build
-remote/build: stage remote/check-addr remote/check-name ## Build the host's config on the remote host; prints its store path
+remote/build: stage remote/check-name ## Build the host's config on the remote host; prints its store path
 	@$(REMOTE_BUILD)
 
 # Make the built system the boot default and activate it. Activation runs in
 # a transient unit, as nixos-rebuild does, so a dropped ssh session cannot
 # stop it halfway.
 .PHONY: remote/switch
-remote/switch: stage remote/check-addr remote/check-name ## Build on the remote host, then switch to it
+remote/switch: stage remote/check-name ## Build on the remote host, then switch to it
 	system=$$($(REMOTE_BUILD)) && \
-	$(SSH_CMD) $(NIXUSER)@$(REMOTE_ADDR) " \
+	$(SSH_CMD) $(NIXUSER)@$(NIXADDR) " \
 		sudo nix-env -p /nix/var/nix/profiles/system --set $$system && \
 		sudo systemd-run --unit=remote-switch --collect --quiet --pipe --wait \
 			--service-type=exec -E LOCALE_ARCHIVE \
@@ -270,13 +251,13 @@ remote/switch: stage remote/check-addr remote/check-name ## Build on the remote 
 # no confirmation in 120 seconds the host re-activates the system it was
 # running, so a config that kills the network undoes itself.
 .PHONY: remote/test
-remote/test: stage remote/check-addr remote/check-name ## Build on the remote host, activate without a boot entry; reverts unless reachable
+remote/test: stage remote/check-name ## Build on the remote host, activate without a boot entry; reverts unless reachable
 	system=$$($(REMOTE_BUILD)) && \
-	$(SSH_CMD) $(NIXUSER)@$(REMOTE_ADDR) \
+	$(SSH_CMD) $(NIXUSER)@$(NIXADDR) \
 		"sudo tee /run/guarded-test.sh >/dev/null && sudo bash /run/guarded-test.sh start $$system" \
 		<$(MAKEFILE_DIR)/modules/guarded-test.sh
 	@for try in $$(seq 60); do \
-		$(SSH_CMD) -o ControlPath=none -o ConnectTimeout=5 $(NIXUSER)@$(REMOTE_ADDR) \
+		$(SSH_CMD) -o ControlPath=none -o ConnectTimeout=5 $(NIXUSER)@$(NIXADDR) \
 			"sudo bash /run/guarded-test.sh confirm"; \
 		case $$? in 0) exit 0 ;; 2) exit 1 ;; esac; \
 		sleep 5; \
@@ -286,12 +267,12 @@ remote/test: stage remote/check-addr remote/check-name ## Build on the remote ho
 .PHONY: remote/deploy
 remote/deploy: remote/test remote/switch ## Test, then switch a remote host (NIXNAME=<host>)
 
-# Build the VMware VMDK and print its /nix/store path. No `result`
+# Build the Fusion dev VM's VMware VMDK and print its /nix/store path. No `result`
 # symlink (--no-link), so old builds GC automatically without manual
 # `rm result` first.
 .PHONY: vm/image
 vm/image: ## Build a VMware VMDK; prints /nix/store path
-	@nix build --no-link --print-out-paths ".#nixosConfigurations.$(NIXNAME).config.system.build.vmwareImage"
+	@nix build --no-link --print-out-paths ".#nixosConfigurations.vm-aarch64-fusion.config.system.build.vmwareImage"
 
 # Create or refresh a VMware Fusion VM bundle from the built VMDK.
 # Always overwrites the disk; only writes the .vmx template if missing
