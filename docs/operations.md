@@ -39,8 +39,8 @@ on the command line or export them):
 
 Evaluation happens in this checkout, so the host records its commit
 (`nixos-version --json`, and the motd on servers), with a `-dirty` suffix
-when the tree has uncommitted changes. As with every flake build, a new
-file must be `git add`ed first. The host builds the result itself, so no
+when the tree has uncommitted changes. Like `make switch`, the targets
+stage new files with `git add --intent-to-add` first. The host builds the result itself, so no
 local builder of its architecture is needed, and it needs no copy of the
 repo.
 

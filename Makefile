@@ -73,8 +73,8 @@ hooks: ## Install the git pre-commit hooks
 # A path flake only copies git-tracked files, so a new module is invisible
 # to the build until it is at least intent-to-add staged. --intent-to-add
 # honours .gitignore, which already covers result, backup.tar.gz* and
-# iso/nixos.iso. Not a prerequisite of the remote/* targets: remote/copy
-# rsyncs the worktree and does not care what git tracks.
+# iso/nixos.iso. The remote/* targets evaluate this checkout too, so they
+# stage first as well.
 .PHONY: stage
 stage:
 	@git add --intent-to-add .
@@ -238,22 +238,21 @@ remote/secrets: remote/check-addr ## rsync ~/.gnupg and ~/.ssh to the remote hos
 
 # Evaluate the host's config here and build it in the remote host's own store,
 # printing the system's store path. Evaluating here records this checkout's
-# commit (or its -dirty variant) as the system's configurationRevision; like
-# every flake build, it sees only files git tracks. The build runs on the
+# commit (or its -dirty variant) as the system's configurationRevision. The build runs on the
 # host, so a host of another architecture needs no local builder.
 REMOTE_BUILD = NIX_SSHOPTS='$(SSH_PORT_OPT)' nix build --no-link --print-out-paths \
 	--eval-store auto --store 'ssh-ng://$(NIXUSER)@$(REMOTE_ADDR)' \
 	'$(MAKEFILE_DIR)\#nixosConfigurations.$(NIXNAME).config.system.build.toplevel'
 
 .PHONY: remote/build
-remote/build: remote/check-addr remote/check-name ## Build the host's config on the remote host; prints its store path
+remote/build: stage remote/check-addr remote/check-name ## Build the host's config on the remote host; prints its store path
 	@$(REMOTE_BUILD)
 
 # Make the built system the boot default and activate it. Activation runs in
 # a transient unit, as nixos-rebuild does, so a dropped ssh session cannot
 # stop it halfway.
 .PHONY: remote/switch
-remote/switch: remote/check-addr remote/check-name ## Build on the remote host, then switch to it
+remote/switch: stage remote/check-addr remote/check-name ## Build on the remote host, then switch to it
 	system=$$($(REMOTE_BUILD)) && \
 	$(SSH_CMD) $(NIXUSER)@$(REMOTE_ADDR) " \
 		sudo nix-env -p /nix/var/nix/profiles/system --set $$system && \
@@ -271,7 +270,7 @@ remote/switch: remote/check-addr remote/check-name ## Build on the remote host, 
 # no confirmation in 120 seconds the host re-activates the system it was
 # running, so a config that kills the network undoes itself.
 .PHONY: remote/test
-remote/test: remote/check-addr remote/check-name ## Build on the remote host, activate without a boot entry; reverts unless reachable
+remote/test: stage remote/check-addr remote/check-name ## Build on the remote host, activate without a boot entry; reverts unless reachable
 	system=$$($(REMOTE_BUILD)) && \
 	$(SSH_CMD) $(NIXUSER)@$(REMOTE_ADDR) \
 		"sudo tee /run/guarded-test.sh >/dev/null && sudo bash /run/guarded-test.sh start $$system" \
