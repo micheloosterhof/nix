@@ -152,6 +152,9 @@ style: check against the repo, spec, one commit each) draws from here.
   drop the current `git rev-parse HEAD` into a file the motd reads, or
   deploy by pushing to a bare repo / building from the github URL when
   reachable. Small, but it defeats the point of login-time provenance.
+  → fixed 2026-12-20 on branch remote-eval-local: the remote targets
+  evaluate in the local checkout and build on the host, so there is no
+  rsync and the host records the commit.
 - **git-hooks.nix wired into `nix flake check` and the devShell** (ambroisie
   `flake/checks.nix` + `flake/dev-shells.nix`) — cachix's git-hooks
   flake-parts module with `pre-commit.check.enable = true`: deadnix,
@@ -1712,7 +1715,10 @@ domain) is the one DR item that can't be solved by redeploying.
   mich@$NIXADDR --use-remote-sudo` builds on the Mac (we already have
   `nix.linux-builder`) and pushes the closure over SSH. No `/nix-config`
   rsync, no flake eval inside the VM, VM never needs the repo. Decision:
-  where builds should happen (Mac builder VM vs guest).
+  where builds should happen (Mac builder VM vs guest). → 2026-12-20,
+  branch remote-eval-local: eval local, build on the target
+  (`nix build --eval-store auto --store ssh-ng://host`), which needs no
+  trusted user and works for the x86_64 hosts.
 - **nixos-anywhere + disko provisioning** (sebastianrasor
   `nixos-configurations/sunflower/`) — one-command install over ssh with
   the partition layout declared as a disko module; `--extra-files` stages
