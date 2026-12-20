@@ -90,23 +90,39 @@ my.exposure = "lan" | "internet";            # default: lan
   *correctness* depends on network position (bogon source-drops are wrong,
   not merely unneeded, where legitimate traffic has RFC1918 sources).
 
+- **Updates (how a new config reaches it)** — whether the system can build
+  and activate its own config:
+  - *self-build*: Nix runs on it, so it is updated in place. The config is
+    evaluated in a checkout elsewhere and built in the system's own store
+    (`make remote/*`, or `make switch` on the machine itself).
+  - *replace*: no Nix on it (`nix.enable = false`), so it cannot be updated
+    in place; a new image replaces it.
+  - *prebuilt*: Nix runs on it, but it receives builds made elsewhere. The
+    target only accepts paths signed by a key it trusts or substituted from
+    the binary cache. No system uses this yet.
+
+  This is not identity: a template that keeps Nix (the GCE image, the dev
+  container) could be updated in place, and only the lean container cannot.
+  It is recorded by `nix.enable`, not by a `my.*` option, because only the
+  Makefile's remote targets depend on it.
+
 Architecture (arm/intel) is deliberately **not** an axis: `system` is a build
 parameter, and nothing branches on it (the GCE image builds both arches from
 one definition).
 
 The fleet along these axes:
 
-| system | arch | substrate | role | exposure | identity | output |
-|---|---|---|---|---|---|---|
-| vm-aarch64-fusion | arm | Fusion | workstation | lan (NATted) | singleton ("dev") | config + vmdk image |
-| vm-aarch64-utm | arm | UTM | workstation | lan (NATted) | singleton ("dev-utm") | config |
-| vm-aarch64-apple | arm | Apple Virt | workstation | lan (NATted) | singleton ("dev-apple") | config |
-| helium | intel | metal/home | server | lan (home) | singleton | config |
-| nitrogen | intel | TransIP KVM | server | internet | singleton | config |
-| neon | arm | Mac metal | workstation | lan | singleton | config (darwin) |
-| gce-image | both | GCP | server | per-deploy (unbaked) | template | package |
-| container-server | arm/intel | container runtime | server | (host's) | template | package |
-| installer-iso | both | anywhere | (tool) | — | template | package |
+| system | arch | substrate | role | exposure | identity | updates | output |
+|---|---|---|---|---|---|---|---|
+| vm-aarch64-fusion | arm | Fusion | workstation | lan (NATted) | singleton ("dev") | self-build | config + vmdk image |
+| vm-aarch64-utm | arm | UTM | workstation | lan (NATted) | singleton ("dev-utm") | self-build | config |
+| vm-aarch64-apple | arm | Apple Virt | workstation | lan (NATted) | singleton ("dev-apple") | self-build | config |
+| helium | intel | metal/home | server | lan (home) | singleton | self-build | config |
+| nitrogen | intel | TransIP KVM | server | internet | singleton | self-build | config |
+| neon | arm | Mac metal | workstation | lan | singleton | self-build | config (darwin) |
+| gce-image | both | GCP | server | per-deploy (unbaked) | template | replace (Nix on board) | package |
+| container-server | arm/intel | container runtime | server | (host's) | template | replace; the dev variant has Nix | package |
+| installer-iso | both | anywhere | (tool) | — | template | — (used once) | package |
 
 Priorities make the layering work: the profile sets `my.gui.enable` with
 `mkDefault` (1000), a host overrides with a plain assignment (100), and a

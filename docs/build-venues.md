@@ -214,7 +214,9 @@ image releases become routine.
     local alternative is another x86_64 box, or nitrogen building on
     itself as it does today.
 
-The invariant holds because building on the target always works. The
+The invariant holds because building on the target always works for a
+*self-build* system (the updates property in `architecture.md`); a
+*replace* system such as the lean container gets a new image instead. The
 accelerations are conveniences on top, and for x86_64 hosts the local
 convenience needs x86_64 hardware — CI is genuinely the only *always-on*
 x86_64 venue in this fleet.
