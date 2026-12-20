@@ -1770,6 +1770,16 @@ domain) is the one DR item that can't be solved by redeploying.
   and roots it at `/run/next-system`, so the eventual switch is instant;
   offline guard via `ip r g`. Needs per-host closures in a cache first —
   pairs with the pull-deploy notes above.
+- **Store-and-forward deploys over NNCP** — the Mac evaluates, exports the
+  derivations (or a built closure) with `nix copy --to file://…`, and
+  queues them as a signed NNCP packet; the host imports, builds and
+  activates on receipt, online or by USB stick. nixpkgs has `nncp` and the
+  `programs.nncp` / `services.nncp` modules. Skipped 2026-12-20: every host
+  is reachable over Tailscale, so ssh-ng already does this; asynchronous
+  delivery has no one to confirm the guarded test, so it needs host-side
+  self-confirmation (the boot self-test trial) first. Trigger: the first
+  host without a reliable link (mostly offline, one-way, or air-gapped).
+  Also a candidate transport for backups to such a host.
 - **`inputs.self ? rev` dirty-tree guard** (Misterio77): systemd timers /
   automation that should only run from a committed config get `enable =
   inputs.self ? rev` — auto-upgrade or CI-pull machinery silently disables
