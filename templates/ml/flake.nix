@@ -22,9 +22,20 @@
         {
           default = pkgs.mkShell {
             packages = with pkgs; [
-              python3
-              python3Packages.jax
-              python3Packages.jaxlib
+              pyright
+              (python3.withPackages (
+                ps: with ps; [
+                  # flax's tests need keras, whose tf2onnx dependency is
+                  # Linux-only, so with its tests on flax does not evaluate
+                  # on aarch64-darwin.
+                  (flax.overridePythonAttrs { doCheck = false; })
+                  jax
+                  jaxlib
+                  jupyter
+                  optax
+                ]
+              ))
+              ruff
             ];
           };
         }
