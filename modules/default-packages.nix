@@ -5,7 +5,7 @@
   flake.modules.nixos.base =
     { pkgs, ... }:
     {
-      # rsync stays: remote/copy pushes the repo onto hosts via `sudo rsync`.
+      # rsync stays: remote/secrets syncs ~/.ssh and ~/.gnupg via rsync.
       environment.defaultPackages = with pkgs; [
         rsync
         strace

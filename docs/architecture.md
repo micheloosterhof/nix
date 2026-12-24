@@ -125,10 +125,9 @@ The fleet along these axes:
 | installer-iso | both | anywhere | (tool) | — | template | — (used once) | package |
 
 Priorities make the layering work: the profile sets `my.gui.enable` with
-`mkDefault` (1000), a host overrides with a plain assignment (100), and a
-platform that cannot have a GUI forces it off with `mkForce` (50) — the
-apple-vm platform does exactly that, so even `profile = "workstation"` stays
-headless there.
+`mkDefault` (1000), and a host or headless platform overrides it with a plain
+assignment (100) — the apple-vm platform and darwin base do exactly that, so
+even `profile = "workstation"` stays headless there.
 
 Cross-cutting interactions resolve themselves:
 
@@ -197,7 +196,7 @@ are unrelated to the fleet.)
 `make lint` (`nix flake check --all-systems`) builds the treefmt formatting
 check (nixfmt, deadnix, shellcheck, shfmt, actionlint) and runs the pure-eval
 tests in `tests/default.nix`, which assert the composition wiring (profiles,
-GUI gating incl. the apple-vm mkForce case, hostname-guard coverage, HM
+GUI gating incl. the apple-vm override, hostname-guard coverage, HM
 propagation, overlays, the container derivation). With `--no-build` only the
 eval tests still report — the formatting check is skipped, which is why
 formatting drift can pass locally and fail in CI. The migration itself was verified by derivation

@@ -35,7 +35,7 @@
     };
 
     # Wayland clipboard backend for open-vm-tools, for host<->guest copy/paste
-    # under the Fusion guest's sway specialisation (machines/sway.nix).
+    # under the Fusion guest's sway specialisation (modules/platforms/fusion.nix).
     clipway = {
       url = "github:krisztianfekete/clipway";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -49,7 +49,7 @@
     };
 
     # Secrets: sops-encrypted files in secrets/, decrypted at activation with
-    # each host's SSH host key as its age identity (see modules/secrets.nix).
+    # each host's native PQ age identity (see modules/secrets.nix).
     sops-nix = {
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";

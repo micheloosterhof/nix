@@ -32,9 +32,9 @@
           # aggregate's 1G default so incidents stay diagnosable.
           services.journald.settings.Journal.SystemMaxUse = "4G";
 
-          # This host's sops secrets, decrypted with its SSH host key at
-          # activation. The canary proves the decrypt path end to end; real
-          # secrets join this file as services need them.
+          # This host's sops secrets, decrypted with /var/lib/sops-nix/key.txt
+          # (native PQ age1pq1...). The canary proves the decrypt path end to
+          # end; real secrets join this file as services need them.
           sops.defaultSopsFile = ../../secrets/nitrogen.yaml;
           sops.secrets.canary = { };
 

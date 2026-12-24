@@ -142,7 +142,7 @@ but keeps the host firewall on.
 | `make upp INPUT=<name>` | Bump a single flake input |
 | `make history` | List system generations with dates |
 | `make rollback` | Roll back to the previous system generation |
-| `make gc` | Delete generations older than 7d and collect store garbage |
+| `make gc` | Delete generations older than 30d and collect store garbage |
 | `make store/verify` | Check the integrity of every store path |
 | `make store/repair` | Verify with content hashing and repair broken paths |
 | `make secrets/backup` | Tar `~/.ssh` + `~/.gnupg` into `backup.tar.gz.age`, encrypted under a passphrase |

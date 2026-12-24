@@ -217,8 +217,8 @@ lib.runTests {
   # The Mac answers the same question the VMs do: my.* is declared on every
   # class, so home-manager reads one signal with no platform test. The Mac is a
   # workstation and carries the full toolkit, while my.gui.enable stays off —
-  # the darwin base mkForces it, because macOS's own GUI isn't managed here and
-  # profile = "workstation" would otherwise mkDefault it on.
+  # the darwin base sets it at normal priority (100), beating the profile's
+  # mkDefault (1000) because macOS's own GUI isn't managed here.
   testDarwinProfileWiring = {
     expr = {
       profile = mac.my.profile;
@@ -589,8 +589,8 @@ lib.runTests {
     expr = fusion.services.xserver.enable;
     expected = true;
   };
-  # ...but the apple-vm platform forces it off even though the profile is
-  # workstation (mkForce beats the profile's mkDefault), and with it Xorg.
+  # ...but the apple-vm platform overrides it off even though the profile is
+  # workstation (plain assignment beats the profile's mkDefault), and with it Xorg.
   testAppleGuiForcedOff = {
     expr = apple.my.gui.enable;
     expected = false;

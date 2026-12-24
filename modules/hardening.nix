@@ -122,7 +122,7 @@ let
       # ISO or the provider's rescue system instead.
       security.protectKernelImage = true;
 
-      # sshd is key-only already (vm.nix); also forbid keyboard-interactive auth
+      # sshd is key-only already (ssh.nix); also forbid keyboard-interactive auth
       # and restrict login to the one real user.
       services.openssh.settings = {
         KbdInteractiveAuthentication = false;
