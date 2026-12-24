@@ -28,7 +28,7 @@ in
   # Gates version-dependent defaults (neovim providers off, hermetic
   # activation PATH, copied darwin apps). No on-disk user state depends on
   # the old defaults, so this tracks the home-manager release.
-  home.stateVersion = "26.05";
+  home.stateVersion = "26.11";
 
   xdg.enable = true;
 
