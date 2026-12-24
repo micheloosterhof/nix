@@ -164,6 +164,17 @@ lib.runTests {
         ];
     expected = true;
   };
+  # Host dev inherits the fleet block's PQ key on neon rather than pinning
+  # classical id_ed25519 ahead of it.
+  testDevUsesPqKeyOnDarwin = {
+    expr =
+      let
+        sshCfg = mac.home-manager.users.mich.home.file.".ssh/config".text;
+      in
+      !lib.hasInfix "IdentityFile ~/.ssh/id_ed25519" sshCfg
+      && lib.hasInfix "IdentityFile ~/.ssh/id_mldsa44_ed25519" sshCfg;
+    expected = true;
+  };
   # The fusion disko labels must match the mounted filesystems. Only the
   # wiring is asserted here; the assertion itself is enforced when CI builds
   # the toplevels.

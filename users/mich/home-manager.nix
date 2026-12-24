@@ -357,7 +357,6 @@ in
         dev = {
           HostName = "192.168.85.146";
           User = "mich";
-          IdentityFile = "~/.ssh/id_ed25519";
         };
         # Pin GitHub to hybrid PQ KEX and RSA host/client keys (avoiding
         # 256-bit ECC until GitHub supports ssh-mldsa44-ed25519).
