@@ -798,4 +798,21 @@ lib.runTests {
       -> fusion.systemd.network.networks."10-uplink".dhcpV4Config.UseDNS == false;
     expected = true;
   };
+
+  # modules/experimental/boot-self-test.nix: fusion uses systemd-boot's
+  # Automatic Boot Assessment, with boot-self-test gating boot-complete.target.
+  testFusionBootSelfTestUsesBootCounting = {
+    expr = {
+      bootCounting = fusion.boot.loader.systemd-boot.bootCounting.enable;
+      tries = fusion.boot.loader.systemd-boot.bootCounting.tries;
+      requiredBy = builtins.elem "boot-complete.target" fusion.systemd.services.boot-self-test.requiredBy;
+      before = builtins.elem "boot-complete.target" fusion.systemd.services.boot-self-test.before;
+    };
+    expected = {
+      bootCounting = true;
+      tries = 1;
+      requiredBy = true;
+      before = true;
+    };
+  };
 }
