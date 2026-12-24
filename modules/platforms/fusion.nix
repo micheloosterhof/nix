@@ -106,7 +106,7 @@
         # Size of the generated VMDK base image in MiB. Default "auto" sizes
         # to the closure + small headroom, which fills up quickly during
         # iterative nixos-rebuilds. 80 GiB gives comfortable margin.
-        vmware.baseImageSize = 80 * 1024;
+        virtualisation.diskSize = 80 * 1024;
 
         # The upstream vmware-image module builds the ESP with make-disk-image's
         # default bootSize of 256 MiB, which only holds two generations' kernel +
