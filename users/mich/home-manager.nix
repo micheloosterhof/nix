@@ -676,6 +676,7 @@ in
 
   # Make cursor not tiny on HiDPI screens
   home.pointerCursor = lib.mkIf gui {
+    enable = true;
     name = "Vanilla-DMZ";
     package = pkgs.vanilla-dmz;
     size = 128;
