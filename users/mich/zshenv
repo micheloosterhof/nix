@@ -18,20 +18,31 @@ export OS=${OSTYPE%%[-0-9.]*}
 
 #[ -z "$HOSTNAME" ] && export HOSTNAME=$(hostname -s)
 
-# Set a basic path that works on most systems
-PATHS=( ${HOME}/.bin
-        /run/current-system/sw/bin
-        /etc/profiles/per-user/${USER}/bin
-	/usr/local/sbin
-	/usr/local/bin
-	/sbin
-	/bin
-	/usr/sbin
-	/usr/bin )
+# Source Nix once per environment if /etc/zshenv hasn't already done so
+# (prefer the multi-user daemon script, which sets __ETC_PROFILE_NIX_SOURCED).
+if [ -z "${__ETC_PROFILE_NIX_SOURCED-}" ]; then
+  NIXPROFILES=( /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
+                /nix/var/nix/profiles/default/etc/profile.d/nix.sh
+                ${HOME}/.nix-profile/etc/profile.d/nix.sh )
+  for profile in $NIXPROFILES; do
+    if [ -e $profile ]; then
+      source $profile
+      break
+    fi
+  done
+  unset profile NIXPROFILES
+fi
 
-MY_PATH=""
-for f in $PATHS; do test -d $f && MY_PATH=$MY_PATH$f:; done
-export PATH=${MY_PATH%:}; unset MY_PATH; unset PATHS
+# Keep inherited PATH (e.g. nix develop / nix shell / direnv) intact: only
+# prepend missing high-priority dirs, and append missing system fallbacks.
+typeset -U PATH path
+for f in /run/current-system/sw/bin /etc/profiles/per-user/${USER}/bin ${HOME}/.bin; do
+  [[ -d $f ]] && (( ! ${path[(Ie)$f]} )) && path=($f $path)
+done
+for f in /usr/local/sbin /usr/local/bin /sbin /bin /usr/sbin /usr/bin; do
+  [[ -d $f ]] && (( ! ${path[(Ie)$f]} )) && path+=($f)
+done
+unset f
 
 # home-manager's generated env (GNUPGHOME, XDG dirs, locale archive) —
 # sourced first so the settings below win.
@@ -85,23 +96,21 @@ darwin)
     export HOMEBREW_PREFIX=/opt/homebrew
     export HOMEBREW_CELLAR=/opt/homebrew/Cellar
     export HOMEBREW_REPOSITORY=/opt/homebrew
-    export PATH="/opt/homebrew/bin:/opt/homebrew/sbin:${PATH}"
+    # Keep Homebrew after Nix profiles (so Nix-managed tools like openssh win)
+    # and before system /usr/*, without disturbing an inherited PATH.
+    for f in /opt/homebrew/bin /opt/homebrew/sbin; do
+      if [[ -d $f ]] && (( ! ${path[(Ie)$f]} )); then
+        integer idx=${path[(i)/usr/*]}
+        path[idx,idx-1]=($f)
+      fi
+    done
+    unset f idx
     export FPATH="/opt/homebrew/share/zsh/site-functions:${FPATH}"
     [ -z "${MANPATH-}" ] || export MANPATH=":${MANPATH#:}"
     export INFOPATH="/opt/homebrew/share/info:${INFOPATH:-}"
   fi
 ;;
 esac
-
-NIXPROFILES=( /nix/var/nix/profiles/default/etc/profile.d/nix.sh
-              ${HOME}/.nix-profile/etc/profile.d/nix.sh
-              /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh )
-
-for profile in $NIXPROFILES; do
-    if [ -e $profile ]; then
-        source $profile
-    fi
-done
 
 # Set marker so this is not run twice
 export MICHEL=1

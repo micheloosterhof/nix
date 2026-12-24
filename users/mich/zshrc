@@ -165,7 +165,6 @@ darwin)
   # TERMINFO_DIRS and fails under xterm-rex / xterm-ghostty.
   alias top="TERM=xterm-256color /usr/bin/top -o cpu"
   alias vlc=/Applications/VLC.app/Contents/MacOS/VLC
-  alias rex='/Applications/Rex.app/Contents/Helpers/Rex\ Server.rex/Contents/MacOS/rex'
 ;;
 esac
 

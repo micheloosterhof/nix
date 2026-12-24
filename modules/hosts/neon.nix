@@ -106,9 +106,13 @@
             fi
             # End Nix
 
-            # nix-darwin does not add the per-user Nix profile to PATH; do it here.
+            # nix-darwin does not add the per-user Nix profile to PATH; do it here
+            # only when absent so nix develop / nix shell PATH prefixes stay first.
             if [ -d "/etc/profiles/per-user/$USER/bin" ]; then
-              export PATH="/etc/profiles/per-user/$USER/bin:$PATH"
+              case ":$PATH:" in
+                *":/etc/profiles/per-user/$USER/bin:"*) ;;
+                *) export PATH="/etc/profiles/per-user/$USER/bin:$PATH" ;;
+              esac
             fi
           '';
 
