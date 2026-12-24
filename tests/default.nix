@@ -815,4 +815,21 @@ lib.runTests {
       before = true;
     };
   };
+
+  # Antigravity CLI: global rules fan out alongside Claude/Pi and settings
+  # merge keeps Nix sandbox read paths on both platforms (plus Homebrew on mac).
+  testAntigravityWired = {
+    expr = {
+      darwinRules = mac.home-manager.users.mich.home.file ? ".gemini/config/GEMINI.md";
+      linuxRules = fusion.home-manager.users.mich.home.file ? ".gemini/config/GEMINI.md";
+      darwinSettings = mac.home-manager.users.mich.home.activation ? antigravitySettings;
+      linuxSettings = fusion.home-manager.users.mich.home.activation ? antigravitySettings;
+    };
+    expected = {
+      darwinRules = true;
+      linuxRules = true;
+      darwinSettings = true;
+      linuxSettings = true;
+    };
+  };
 }

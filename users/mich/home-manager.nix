@@ -198,6 +198,7 @@ in
   # Global agent instructions, version-controlled and synced across hosts.
   home.file.".claude/CLAUDE.md".source = ./claude/CLAUDE.md;
   home.file.".pi/agent/AGENTS.md".source = ./claude/CLAUDE.md;
+  home.file.".gemini/config/GEMINI.md".source = ./claude/CLAUDE.md;
 
   # Claude Code writes ~/.claude/settings.json itself (model choice,
   # permission grants), so it cannot be a store symlink. The authored keys
@@ -219,6 +220,45 @@ in
     run env PATH=${lib.makeBinPath [ pkgs.jq ]}:$PATH bash ${./claude/merge-settings.sh} \
       ${./pi/settings.json} "$HOME/.pi/agent/settings.json"
   '';
+
+  # Antigravity CLI writes ~/.gemini/antigravity-cli/settings.json itself
+  # (model choice, interactive Always Allow grants). Union permissions.allow
+  # so interactive grants survive rebuilds while keeping Nix store/profile
+  # paths readable inside the terminal sandbox; permissions.deny stays
+  # authoritative.
+  home.activation.antigravitySettings =
+    let
+      homeDir = config.home.homeDirectory;
+      settingsFragment = pkgs.writeText "antigravity-settings.json" (
+        builtins.toJSON {
+          permissions = {
+            allow = [
+              "read_file(/nix/store/*)"
+              "read_file(/nix/var/nix/profiles/*)"
+              "read_file(/run/current-system/*)"
+              "read_file(/etc/profiles/per-user/${config.home.username}/*)"
+              "read_file(${homeDir}/.local/state/nix/*)"
+            ]
+            ++ lib.optionals isDarwin [
+              "read_file(/opt/homebrew/*)"
+            ];
+            deny = [
+              "read_file(${homeDir}/.ssh/*)"
+              "read_file(${homeDir}/.aws/*)"
+              "read_file(${homeDir}/.gnupg/*)"
+              "read_file(**/.env*)"
+              "command(nc)"
+              "command(regex:(curl|wget).*\\|\\s*(ba|z)?sh)"
+            ];
+          };
+        }
+      );
+    in
+    lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      run env PATH=${lib.makeBinPath [ pkgs.jq ]}:$PATH bash ${./claude/merge-settings.sh} \
+        --union permissions.allow \
+        ${settingsFragment} "$HOME/.gemini/antigravity-cli/settings.json"
+    '';
 
   # Skills stay a real directory (recursive) so ad-hoc skills can be
   # drafted in place before being promoted into the repo. Fanned out to
@@ -543,6 +583,7 @@ in
       ".steam*"
       ".xsession-errors"
       ".claude"
+      ".gemini"
       ".pi"
       ".direnv"
       "**/.claude/settings.local.json"
