@@ -58,8 +58,10 @@
       services.journald.settings.Journal.SystemMaxUse = "1G";
 
       # Compressed RAM-backed swap: a big nix build in the guest degrades
-      # instead of OOM-killing.
+      # instead of OOM-killing without touching the virtual disk. With zram,
+      # swapping is cheap, so swappiness goes high instead of low.
       zramSwap.enable = true;
+      boot.kernel.sysctl."vm.swappiness" = 180;
 
       # List packages installed in system profile. To search, run:
       # $ nix search wget
