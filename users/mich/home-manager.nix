@@ -442,9 +442,6 @@ in
       diff.algorithm = "histogram";
       # Fall back to a three-way merge when a patch does not apply cleanly.
       am.threeWay = true;
-      # Link worktrees by relative path, so they survive the repo being
-      # moved or mounted at another path.
-      worktree.useRelativePaths = true;
       # `git stash show` prints the diff, not only the file list.
       stash.showPatch = true;
       # Dates as 2026-12-11 14:10:39 +0800 in `git log`.
