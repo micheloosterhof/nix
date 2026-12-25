@@ -26,6 +26,41 @@
           # Faces the tailnet and runs nothing but its own store binary.
           NoExecPaths = [ "/" ];
           ExecPaths = [ builtins.storeDir ];
+
+          # golink needs only the network (tsnet is a userspace tailscale
+          # node, no tun device) and its state directory, so everything else
+          # is taken away: no capabilities, devices, kernel or /proc access,
+          # and only ordinary service system calls.
+          CapabilityBoundingSet = "";
+          AmbientCapabilities = "";
+          PrivateDevices = true;
+          PrivateUsers = true;
+          ProtectClock = true;
+          ProtectControlGroups = true;
+          ProtectHome = true;
+          ProtectHostname = true;
+          ProtectKernelLogs = true;
+          ProtectKernelModules = true;
+          ProtectKernelTunables = true;
+          ProtectProc = "invisible";
+          ProcSubset = "pid";
+          LockPersonality = true;
+          MemoryDenyWriteExecute = true;
+          RestrictNamespaces = true;
+          RestrictRealtime = true;
+          RestrictSUIDSGID = true;
+          RestrictAddressFamilies = [
+            "AF_INET"
+            "AF_INET6"
+            "AF_UNIX"
+            "AF_NETLINK"
+          ];
+          SystemCallArchitectures = "native";
+          SystemCallFilter = [
+            "@system-service"
+            "~@privileged @resources"
+          ];
+          UMask = "0077";
         };
       };
     };
