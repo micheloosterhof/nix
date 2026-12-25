@@ -30,6 +30,8 @@ modules/                 # every .nix here is a flake-parts module, auto-importe
   hosts/                 # one file per system, composing aggregates + instance hardware
   experimental/          # features on trial, composed into one host (dev) before they join an aggregate
 users/mich/              # nixos/darwin/home-manager.nix + dotfiles (blessed non-module exception)
+  agents/                # rules (AGENTS.md), skills, settings merge: shared by every coding agent
+  claude/ pi/ gemini/    # one agent each: its settings fragment and the links into its home dir
 keys/                    # *.pub files authorized for mich + root on every NixOS host
 packages/                # callPackage-form derivations for software nixpkgs lacks
 templates/               # per-project dev-shell flake templates

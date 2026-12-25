@@ -276,7 +276,7 @@ style: check against the repo, spec, one commit each) draws from here.
   token --user X)" gh ...` without switching the global login.
 - **Claude Code hygiene** (srid, dustinlyons): add `permissions.deny` rules
   for `rg`/`find`/`grep` over `/nix*` to the tracked
-  `users/mich/agents/settings.json` — stops agents from crawling the store
+  `users/mich/claude/settings.json` — stops agents from crawling the store
   and wedging sessions. Optional: the `sadjow/claude-code-nix` flake
   (overlay + its own cache, daily bumps) as an alternative to our
   unstable-overlay claude-code if nixpkgs-unstable ever lags.

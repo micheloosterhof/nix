@@ -23,7 +23,13 @@ let
   fullTools = osConfig.my.tools.full;
 in
 {
-  imports = [ inputs.nix-index-database.homeModules.nix-index ];
+  imports = [
+    inputs.nix-index-database.homeModules.nix-index
+    ./agents
+    ./claude
+    ./gemini
+    ./pi
+  ];
 
   # Gates version-dependent defaults (neovim providers off, hermetic
   # activation PATH, copied darwin apps). No on-disk user state depends on
@@ -194,84 +200,6 @@ in
   home.file.".zshrc".source = ./zshrc;
   home.file.".zlogout".source = ./zlogout;
   home.file.".zsh_done".source = ./zsh_done;
-
-  # Global agent instructions, version-controlled and synced across hosts.
-  home.file.".claude/CLAUDE.md".source = ./agents/CLAUDE.md;
-  home.file.".pi/agent/AGENTS.md".source = ./agents/CLAUDE.md;
-  home.file.".gemini/config/GEMINI.md".source = ./agents/CLAUDE.md;
-
-  # Claude Code writes ~/.claude/settings.json itself (model choice,
-  # permission grants), so it cannot be a store symlink. The authored keys
-  # in agents/settings.json (attribution, env, deny rules, hooks) are merged
-  # in at activation: they win, everything else in the file is kept.
-  # The env block deliberately omits DISABLE_TELEMETRY (and DO_NOT_TRACK,
-  # DISABLE_GROWTHBOOK, CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC): each turns
-  # off the feature-flag fetch that Remote Control eligibility depends on, so
-  # setting any of them silently removes Remote Control.
-  # See https://code.claude.com/docs/en/remote-control
-  home.activation.claudeSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    run env PATH=${lib.makeBinPath [ pkgs.jq ]}:$PATH bash ${./agents/merge-settings.sh} \
-      ${./agents/settings.json} "$HOME/.claude/settings.json"
-  '';
-
-  # Pi also writes ~/.pi/agent/settings.json itself (defaultModel,
-  # lastChangelogVersion), so merge the authored fragment the same way.
-  home.activation.piSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    run env PATH=${lib.makeBinPath [ pkgs.jq ]}:$PATH bash ${./agents/merge-settings.sh} \
-      ${./pi/settings.json} "$HOME/.pi/agent/settings.json"
-  '';
-
-  # Antigravity CLI writes ~/.gemini/antigravity-cli/settings.json itself
-  # (model choice, interactive Always Allow grants). Union permissions.allow
-  # so interactive grants survive rebuilds while keeping Nix store/profile
-  # paths readable inside the terminal sandbox; permissions.deny stays
-  # authoritative.
-  home.activation.antigravitySettings =
-    let
-      homeDir = config.home.homeDirectory;
-      settingsFragment = pkgs.writeText "antigravity-settings.json" (
-        builtins.toJSON {
-          permissions = {
-            allow = [
-              "read_file(/nix/store/*)"
-              "read_file(/nix/var/nix/profiles/*)"
-              "read_file(/run/current-system/*)"
-              "read_file(/etc/profiles/per-user/${config.home.username}/*)"
-              "read_file(${homeDir}/.local/state/nix/*)"
-            ]
-            ++ lib.optionals isDarwin [
-              "read_file(/opt/homebrew/*)"
-            ];
-            deny = [
-              "read_file(${homeDir}/.ssh/*)"
-              "read_file(${homeDir}/.aws/*)"
-              "read_file(${homeDir}/.gnupg/*)"
-              "read_file(**/.env*)"
-              "command(nc)"
-              "command(regex:(curl|wget).*\\|\\s*(ba|z)?sh)"
-            ];
-          };
-        }
-      );
-    in
-    lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      run env PATH=${lib.makeBinPath [ pkgs.jq ]}:$PATH bash ${./agents/merge-settings.sh} \
-        --union permissions.allow \
-        ${settingsFragment} "$HOME/.gemini/antigravity-cli/settings.json"
-    '';
-
-  # Skills stay a real directory (recursive) so ad-hoc skills can be
-  # drafted in place before being promoted into the repo. Fanned out to
-  # both ~/.claude/skills and ~/.agents/skills so Claude Code and Pi share
-  # the same skill set.
-  home.file.".claude/skills" = {
-    source = ./agents/skills;
-    recursive = true;
-  };
-  home.file.".agents/skills" = {
-    source = ./agents/skills;
-    recursive = true;
-  };
 
   # Personal scripts; both shells put ~/.bin on PATH. A real directory
   # (recursive) so ad-hoc scripts can live alongside the managed ones.
