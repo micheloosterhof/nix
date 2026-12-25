@@ -3566,3 +3566,133 @@ What was surveyed when; sections above carry per-item attribution.
   failure mode a `sops-rekey` that walks `secrets/**` quietly preserves; and
   both repos deploy from `master` while their own git config sets
   `init.defaultBranch = "main"`.
+
+## Unpicked shortlists (moved from agent memory 2026-12-25)
+
+Open items from surveys whose shortlists were held in agent memory. Items
+already done in the repo were dropped when moved. Each entry: source, date,
+then the open candidates.
+
+- 2026-10-03 — `isabelroses/dotfiles` (rest adopted, see above): auditd
+  (her rm-based log prune is crude), darwin firewall stealth mode,
+  `transfer.fsckObjects` / `fetch.fsckObjects` in git.
+- 2026-10-03 — `colemickens/nixcfg` (tailscale QR filed above): restic as a
+  dedicated system user via `security.wrappers` with
+  `cap_dac_read_search`; jj `draft_commit_description` template (diff in
+  the editor), `fix.tools` running nix fmt, `git.sign-on-push`; udev rule
+  that locks the session on YubiKey removal (VMs only, low value);
+  `system.nixos.version = "latest"` to cut drv churn (questionable).
+- 2026-10-05 — `eConnah/nix-dots`: eval test that each host's age key is a
+  recipient of its own secrets file in `.sops.yaml`;
+  `system.tools.{nixos-generate-config,nixos-build-vms,nixos-install,nixos-option}.enable
+  = false` on servers; `virtualisation.vmVariant` sizing so `build-vm` of a
+  server is a usable trial; run0 + polkit instead of passwordless sudo;
+  tmpfs root with impermanence (architecture-scale, discuss first). Not
+  taken: ncro substituter proxy, ndg docs site, tack, Limine.
+- 2026-10-06 — `JRMurr/NixOsConfig`: `notify-failure@` template unit
+  (`onFailure`, journal of the failed invocation truncated to the ntfy
+  limit, token via LoadCredential) — the servers have no failure alerting;
+  negative-case VM test (the cache must also reject a decoy key,
+  `--max-jobs 0`); direnv `direnv_layout_dir` (filed above). Programs:
+  numtide `llm-agents.nix` for a fresher claude-code (set `?priority=50`
+  on its cache), statix in `make lint`, nix-output-monitor, nurl +
+  nix-init, nix-inspect, systemctl-tui, jjui, skills as `flake = false`
+  inputs. Not taken: mitigations=off, root ssh login, NOPASSWD
+  nixos-rebuild, ttyd root shell.
+- 2026-10-08 — `numtide/blueprint`, `clan-core`, `munix` (frameworks
+  skipped above): evaluate every `templates/*` flake in CI or `make lint`
+  (they track unlocked nixpkgs-unstable and rot silently); one
+  `pkgs.unstable` instead of two `import inputs.nixpkgs-unstable` in
+  `overlays.nix` and `workarounds.nix` (measured 2026-10-09: 3.6–4%
+  fewer thunks, about 7% less GC allocation, identical outputs); clan
+  emergency-access (hashed generated initrd password, fits nitrogen's
+  VNC console; conflicts with `enableEmergencyMode = false`); clan
+  `core.state` (services declare state folders plus backup and restore
+  hooks); clan sshd CA-signed host certs (reference for the SSH CA item).
+  munix skipped: needs a Linux host with /dev/kvm.
+- 2026-10-31 — `mitchellh/nixos-config` and `Mic92/dotfiles` (third
+  pass): direnv-instant; darwin `environment.systemPath` mkAfter inherited
+  PATH; a `darwin/copy` target to seed a fresh Mac. Server patterns:
+  nginx login rate limit keyed on POST only plus `return 404` for unused
+  paths; allowlist own IPs in any auto-ban; `fsync-metadata = false` on
+  ZFS/btrfs roots; harmonia-gc `keepRecent`; backup jobs as a submodule
+  with shared hooks writing last-run status; CIFS automount with
+  `nofail x-systemd.automount`; postgres read-only role; nixos-container
+  inheriting `extraHosts` and `security.pki`; alert `rate()` windows of
+  5m with `for = 15m`; telegraf `--watch-config notify`; ssh deploy user
+  with cert principals and forced commands instead of sudo; bind `[::]`
+  where a name has AAAA. Footgun to remember: `!a or b` parses as an
+  attribute default, use `||`.
+- 2026-11-06 — `cupcakearmy/nix`: `oversight` cask (mic/camera
+  monitor); `system.startup.chime = false`; `dontFixup = true` for
+  prebuilt Mach-O packages (strip breaks the ad-hoc signature);
+  `defaults export/import` to keep GUI app prefs in the repo; Chromium
+  clear-on-exit through managed policy.
+- 2026-12-11 — `buntec/nix-config`: restic failure notification on
+  darwin (launchd daemons likely cannot post one: user agent, or daemon
+  plus notifier agent); second restic repo on an external SSD when
+  mounted; git `column.ui = auto`, `tag.sort = -version:refname`,
+  `diff.sqlite3.textconv`; CI `flake-checker-action` with
+  `fail-mode: true` and a `--all-systems --no-build` eval job; darwin
+  `dock.static-only`, `KeyRepeat = 2` / `InitialKeyRepeat = 15`; UTM
+  shares via 9p + `fuse.bindfs` uid/gid map; tools csvlens, samply, hey,
+  gdu, d2, typst + tinymist, harper, rumdl, localsend.
+- 2026-12-11 — `colin/nix-files`: outside-in fleet check (DNS via several
+  resolvers, ssh, curl per vhost, `systemctl --failed`) that first runs a
+  check that must fail; backup freshness stamps (`last-attempted`,
+  `last-completed`) read at the offsite copy, failing past 120 h; nvd
+  closure diff as a dry-activation script; GC that keeps paths used in
+  the last 7 days. Hardening: filter unused setuid wrappers and PAM
+  services with `apply = lib.filterAttrs` (podman needs
+  newuidmap/newgidmap); switch off unused defaults (`stub-ld`, swraid,
+  bcache, `enableContainers`, lvm, installer tools); hardened smartd with
+  a self-test schedule on helium; per-unit `IPAddressDeny = "any"` +
+  allow lists for golink and restic; fixed uid/gid assertion; tailscale
+  with a shim `ip` so it cannot change host routing. Reliability:
+  restart backoff that never gives up (`RestartSteps`,
+  `RestartMaxDelaySec`, `StartLimitBurst = 120`),
+  `DefaultTimeoutStopSec = 10s`, `SYSTEMD_SULOGIN_FORCE` for the
+  emergency shell, helium power key locks and long-press powers off,
+  `ManagedOOMMemoryPressure = "kill"` on nix-daemon. Small:
+  `SYSTEMD_PAGERSECURE`, zsh `HISTORY_IGNORE`, git
+  `worktree.useRelativePaths` / `stash.showPatch` / `log.date = iso`,
+  hostname-checked reboot, `lib.warnIf` on stale overrides, typed port
+  registry driving the firewall, kiwix-serve with offline docs on
+  helium. CLI: forkstat, libcap_ng, captree, nethogs, lddtree.
+- 2026-12-12 — `thiagokokada/nix-configs` and `hlissner/dotfiles`
+  (adopted the same day: bareRepository, ssh keepalives, CI lock flags,
+  GRO on nitrogen, MANPAGER colours, spelling correction off, memtest86
+  on helium, boot-menu refresh after gc, memcap/nonet, guarded remote
+  test). Open: git `branch-cleanup` on `[gone]` upstreams,
+  `diff.mnemonicPrefix`; macOS `ulimit -Sn` raise; `home.checks` syntax
+  check of dotfiles at build time; CI `abort-on-warn` and yamllint in
+  treefmt; hardening for oneshot units (bogons updater, gc-roots);
+  tailscale `permitCertUid`; iperf3; Plex Preferences.xml guard; offline
+  NixOS options index for the agent from `optionsJSON`; eval-only
+  upgrade preview with `--output-lock-file`; tmux extrakto + fuzzback;
+  installer ISO with a fixed link-local address and the host closure;
+  `.git-blame-ignore-revs`. Skipped by Michel: hidutil agent, Claude
+  sandbox block; held back: build-time shell hooks (13 ms of 196 ms).
+- 2026-12-17 — Talos Linux (adopted: `kernel.panic`, NTS time, boot
+  self-test rework; TPM sealing and double build filed above). Open:
+  declared state per host (what survives a rebuild, as a list); a
+  prerouting filter before DNAT so podman-published ports cannot skip
+  INPUT; boot deadline `JobTimeoutAction=reboot-force` to reach the
+  fallback entry; self-test asserts the hardening is live (cmdline,
+  sysctls); `MemoryMin` / `OOMScoreAdjust` for sshd and tailscaled;
+  `InaccessiblePaths` for secrets and control sockets, never bind
+  `podman.sock` or `tailscaled.sock`; container policy default reject
+  with digest pins; `kernel-hardening-checker` as a flake check;
+  `oops=panic`; block module autoload by alias; nosuid,nodev,noexec on
+  /var/log; gVisor `runsc` for untrusted containers. Warning: Talos
+  extension services run with all capabilities and no seccomp.
+- 2026-12-17 — Wolfi / Chainguard (adopted: lean `container-server` with
+  a `-dev` variant, SBOM, CI build with vulnix). Open: refer to images
+  by digest for consumers; a Dependabot-readable pin for the openHAB
+  image; cosign once images go to a registry; perl and the second
+  systemd-minimal as the next size cuts.
+- 2026-12-18 — `Th0rgal/omarchnix`: security VM test with an "attacker"
+  VM (port scan, `sshd -T`, password login refused, live sysctls; needs
+  KVM, so CI not the Mac); a `dev-untrusted` nixos-container with
+  `privateUsers = "pick"`, an idmapped bind mount and firewall rules that
+  refuse `ve-+` traffic, for nitrogen's hand-run honeypots.
