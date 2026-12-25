@@ -220,7 +220,9 @@ remote/secrets: remote/check-addr ## rsync ~/.gnupg and ~/.ssh to the remote hos
 # Evaluate the host's config here and build it in the remote host's own store,
 # printing the system's store path. Evaluating here records this checkout's
 # commit (or its -dirty variant) as the system's configurationRevision. The build runs on the
-# host, so a host of another architecture needs no local builder.
+# host, so a host of another architecture needs no local builder. Nix plans
+# the build before it copies the derivations, so it first prints "don't know
+# how to build these paths:" with the system's .drv; the build then runs.
 REMOTE_BUILD = NIX_SSHOPTS='$(SSH_PORT_OPT)' nix build --no-link --print-out-paths \
 	--eval-store auto --store 'ssh-ng://$(NIXUSER)@$(NIXADDR)' \
 	'$(MAKEFILE_DIR)\#nixosConfigurations.$(NIXNAME).config.system.build.toplevel'

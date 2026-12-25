@@ -43,7 +43,9 @@ Evaluation happens in this checkout, so the host records its commit
 when the tree has uncommitted changes. Like `make switch`, the targets
 stage new files with `git add --intent-to-add` first. The host builds the result itself, so no
 local builder of its architecture is needed, and it needs no copy of the
-repo.
+repo. A build of a new system starts with `don't know how to build these
+paths:` and the system's `.drv`: Nix plans before it copies the derivations to the host, and
+the build then goes ahead.
 
 ## Provisioning a new host
 
