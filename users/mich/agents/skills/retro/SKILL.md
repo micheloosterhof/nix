@@ -1,7 +1,6 @@
 ---
 name: retro
 description: Retrospective on an agent session - turns its incidents into changes to the agent's environment (checks, tools, docs, rules), not to the code. Load when Michel asks for a retro or retrospective.
-disable-model-invocation: true
 ---
 
 # Retro
@@ -16,8 +15,10 @@ nothing until Michel picks.
    fresh subagent, so the list does not depend on your memory of the
    session; read it yourself only when no subagent is available. Read all of
    it, including the part before any compaction (Claude Code keeps it at
-   `~/.claude/projects/<project-dir>/<session-id>.jsonl`). Default to the
-   current session. An *incident* is:
+   `~/.claude/projects/<project-dir>/<session-id>.jsonl`; Antigravity CLI
+   keeps it at
+   `~/.gemini/antigravity-cli/brain/<conversation-id>/.system_generated/logs/transcript.jsonl`).
+   Default to the current session. An *incident* is:
    - a mistake by the agent or a tool, or work that had to be redone
    - a denied or blocked tool call
    - an expensive or wasted tool call
