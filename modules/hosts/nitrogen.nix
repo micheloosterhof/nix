@@ -98,6 +98,10 @@
             wants = [ "tailscaled.service" ];
             after = [ "tailscaled.service" ];
             serviceConfig.ExecStartPre = [ "+${config.services.tailscale.package}/bin/tailscale wait" ];
+            # The tor module's chroot still leaves its state directories
+            # writable; noexec outside the store keeps a dropped file inert.
+            serviceConfig.NoExecPaths = [ "/" ];
+            serviceConfig.ExecPaths = [ builtins.storeDir ];
           };
         }
       )

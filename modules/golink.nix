@@ -21,6 +21,9 @@
           # Optional (-) because after that the tsnet state dir carries the node
           # identity; without the file the first start logs a login URL instead.
           EnvironmentFile = "-/etc/golink/tailscale-authkey.env";
+          # Faces the tailnet and runs nothing but its own store binary.
+          NoExecPaths = [ "/" ];
+          ExecPaths = [ builtins.storeDir ];
         };
       };
     };

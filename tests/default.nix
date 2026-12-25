@@ -942,4 +942,33 @@ lib.runTests {
         linux = ok;
       };
     };
+
+  # Network-facing daemons that only ever run store binaries mount everything
+  # else noexec, so a compromised daemon cannot run a file it dropped.
+  testNetworkDaemonsExecOnlyFromStore =
+    let
+      execPaths = cfg: unit: {
+        inherit (cfg.systemd.services.${unit}.serviceConfig) NoExecPaths ExecPaths;
+      };
+      storeOnly = {
+        NoExecPaths = [ "/" ];
+        ExecPaths = [ builtins.storeDir ];
+      };
+    in
+    {
+      expr = {
+        nitrogenTailscaled = execPaths nitrogen "tailscaled";
+        nitrogenGolink = execPaths nitrogen "golink";
+        nitrogenTor = execPaths nitrogen "tor";
+        heliumTailscaled = execPaths helium "tailscaled";
+        fusionTailscaled = execPaths fusion "tailscaled";
+      };
+      expected = {
+        nitrogenTailscaled = storeOnly;
+        nitrogenGolink = storeOnly;
+        nitrogenTor = storeOnly;
+        heliumTailscaled = storeOnly;
+        fusionTailscaled = storeOnly;
+      };
+    };
 }
