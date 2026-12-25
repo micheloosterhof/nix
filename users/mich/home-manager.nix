@@ -511,7 +511,6 @@ in
       ".steam*"
       ".xsession-errors"
       ".claude"
-      ".gemini"
       ".pi"
       ".direnv"
       "**/.claude/settings.local.json"

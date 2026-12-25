@@ -885,4 +885,17 @@ lib.runTests {
         linuxDeny = true;
       };
     };
+
+  # Global git ignores must not hide .gemini so repositories can track
+  # project-level .gemini/config.json (e.g. personal_customization_dir).
+  testGitIgnoresAllowProjectGemini = {
+    expr = {
+      darwin = builtins.elem ".gemini" mac.home-manager.users.mich.programs.git.ignores;
+      linux = builtins.elem ".gemini" fusion.home-manager.users.mich.programs.git.ignores;
+    };
+    expected = {
+      darwin = false;
+      linux = false;
+    };
+  };
 }
