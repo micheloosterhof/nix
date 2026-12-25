@@ -116,6 +116,12 @@
             fi
           '';
 
+          # Attach interactive `agy` sessions to the running Remote Control
+          # daemon on neon (CLI 1.6.0+). "attach" rather than "auto-start" so
+          # a local-only `agy server` never grabs cli-server.lock ahead of
+          # `agy remote-control start --name neon`.
+          home-manager.users.mich.my.antigravity.settings.sharedServer = "attach";
+
           environment.shells = with pkgs; [
             bashInteractive
             zsh

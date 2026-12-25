@@ -898,4 +898,21 @@ lib.runTests {
       linux = false;
     };
   };
+
+  # Antigravity sharedServer ("attach", for the Remote Control daemon on CLI
+  # 1.6.0+) is scoped to neon only; Linux hosts stay standalone.
+  testAntigravitySharedServerNeonOnly = {
+    expr = {
+      neon = mac.home-manager.users.mich.my.antigravity.settings.sharedServer or null;
+      fusion = fusion.home-manager.users.mich.my.antigravity.settings ? sharedServer;
+      helium = helium.home-manager.users.mich.my.antigravity.settings ? sharedServer;
+      nitrogen = nitrogen.home-manager.users.mich.my.antigravity.settings ? sharedServer;
+    };
+    expected = {
+      neon = "attach";
+      fusion = false;
+      helium = false;
+      nitrogen = false;
+    };
+  };
 }

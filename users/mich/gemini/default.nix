@@ -9,47 +9,44 @@
 
 let
   homeDir = config.home.homeDirectory;
-  settingsFragment = pkgs.writeText "antigravity-settings.json" (
-    builtins.toJSON config.my.antigravity.settings
-  );
+  jsonFormat = pkgs.formats.json { };
+  settingsFragment = jsonFormat.generate "antigravity-settings.json" config.my.antigravity.settings;
 in
 {
   options.my.antigravity.settings = lib.mkOption {
-    type = lib.types.attrs;
-    internal = true;
-    readOnly = true;
+    type = jsonFormat.type;
+    default = { };
     description = "Authored Antigravity CLI settings fragment merged into settings.json.";
-    default = {
-      permissions = {
-        # Antigravity's read_file rules take bare absolute directory paths
-        # (recursive by default) and mount them read-only in the terminal
-        # sandbox.
-        allow = [
-          "read_file(/nix/store)"
-          "read_file(/nix/var/nix/profiles)"
-          "read_file(/run/current-system)"
-          "read_file(/etc/profiles/per-user/${config.home.username})"
-          "read_file(${homeDir}/.local/state/nix)"
-          "read_file(${homeDir}/.nix-profile)"
-          "read_file(${homeDir}/.bin)"
-        ]
-        ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
-          "read_file(/opt/homebrew)"
-        ];
-        # The sandbox blocks .env and outbound network by default. Deny secret
-        # directories explicitly so outside-workspace read_file in auto mode
-        # cannot read them either.
-        deny = [
-          "read_file(${homeDir}/.ssh)"
-          "read_file(${homeDir}/.aws)"
-          "read_file(${homeDir}/.gnupg)"
-          "command(nc)"
-        ];
-      };
-    };
   };
 
   config = {
+    my.antigravity.settings.permissions = {
+      # Antigravity's read_file rules take bare absolute directory paths
+      # (recursive by default) and mount them read-only in the terminal
+      # sandbox.
+      allow = [
+        "read_file(/nix/store)"
+        "read_file(/nix/var/nix/profiles)"
+        "read_file(/run/current-system)"
+        "read_file(/etc/profiles/per-user/${config.home.username})"
+        "read_file(${homeDir}/.local/state/nix)"
+        "read_file(${homeDir}/.nix-profile)"
+        "read_file(${homeDir}/.bin)"
+      ]
+      ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
+        "read_file(/opt/homebrew)"
+      ];
+      # The sandbox blocks .env and outbound network by default. Deny secret
+      # directories explicitly so outside-workspace read_file in auto mode
+      # cannot read them either.
+      deny = [
+        "read_file(${homeDir}/.ssh)"
+        "read_file(${homeDir}/.aws)"
+        "read_file(${homeDir}/.gnupg)"
+        "command(nc)"
+      ];
+    };
+
     home.file.".gemini/config/GEMINI.md".source = ../agents/AGENTS.md;
 
     # Antigravity CLI writes ~/.gemini/antigravity-cli/settings.json itself
