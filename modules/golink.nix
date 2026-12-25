@@ -16,7 +16,9 @@
           ExecStart = "${pkgs.golink}/bin/golink --sqlitedb /var/lib/golink/golink.db --config-dir /var/lib/golink/tsnet";
           DynamicUser = true;
           StateDirectory = "golink";
-          Restart = "on-failure";
+          # always, not on-failure: a clean exit (tsnet giving up) also restarts.
+          Restart = "always";
+          RestartSec = 15;
           # First start only: TS_AUTHKEY joins the tailnet non-interactively.
           # Optional (-) because after that the tsnet state dir carries the node
           # identity; without the file the first start logs a login URL instead.
