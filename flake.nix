@@ -34,6 +34,13 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # DuckDB's agent skills (MIT): read/convert data files, query, docs search.
+    # Shared with every coding agent through users/mich/agents/.
+    duckdb-skills = {
+      url = "github:duckdb/duckdb-skills";
+      flake = false;
+    };
+
     # Wayland clipboard backend for open-vm-tools, for host<->guest copy/paste
     # under the Fusion guest's sway specialisation (modules/platforms/fusion.nix).
     clipway = {

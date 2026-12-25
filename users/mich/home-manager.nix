@@ -25,7 +25,7 @@ in
 {
   imports = [
     inputs.nix-index-database.homeModules.nix-index
-    ./agents
+    (import ./agents { inherit inputs; })
     ./claude
     ./gemini
     ./pi

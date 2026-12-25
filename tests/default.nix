@@ -915,4 +915,33 @@ lib.runTests {
       nitrogen = false;
     };
   };
+
+  # Every agent reads one skills tree: the repo's own skills plus DuckDB's
+  # (inputs.duckdb-skills), so Claude and the ~/.agents readers (Pi,
+  # Antigravity) see the same set.
+  testAgentsShareOneSkillsTree =
+    let
+      files = cfg: cfg.home-manager.users.mich.home.file;
+      skills = cfg: cfg.home-manager.users.mich.my.agents.skills;
+      check = cfg: {
+        claudeSame = (files cfg).".claude/skills".source == (files cfg).".agents/skills".source;
+        agentsIsTree = (files cfg).".agents/skills".source == skills cfg;
+        hasDuckdb = builtins.elem "${inputs.duckdb-skills}/skills" (skills cfg).paths;
+      };
+      ok = {
+        claudeSame = true;
+        agentsIsTree = true;
+        hasDuckdb = true;
+      };
+    in
+    {
+      expr = {
+        darwin = check mac;
+        linux = check fusion;
+      };
+      expected = {
+        darwin = ok;
+        linux = ok;
+      };
+    };
 }

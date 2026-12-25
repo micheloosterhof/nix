@@ -61,6 +61,22 @@
         "type": "github"
       }
     },
+    "duckdb-skills": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794913117,
+        "narHash": "sha256-M2Ffoxc2WYstLQZogxJzq+ogS8NoBAFfCYoYZ2j6JzQ=",
+        "owner": "duckdb",
+        "repo": "duckdb-skills",
+        "rev": "44dfbbb414e54187964a2212eae28495f6ae21d9",
+        "type": "github"
+      },
+      "original": {
+        "owner": "duckdb",
+        "repo": "duckdb-skills",
+        "type": "github"
+      }
+    },
     "flake-parts": {
       "inputs": {
         "nixpkgs-lib": [
@@ -191,6 +207,7 @@
         "clipway": "clipway",
         "darwin": "darwin",
         "disko": "disko",
+        "duckdb-skills": "duckdb-skills",
         "flake-parts": "flake-parts",
         "home-manager": "home-manager",
         "import-tree": "import-tree",

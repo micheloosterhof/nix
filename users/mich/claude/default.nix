@@ -1,6 +1,11 @@
 # ABOUTME: Claude Code's home config: the shared rules and skills linked into
 # ABOUTME: ~/.claude, and the authored settings merged into its settings.json.
-{ lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
   home.file.".claude/CLAUDE.md".source = ../agents/AGENTS.md;
@@ -22,7 +27,7 @@
   # A real directory (recursive), like ~/.agents/skills, so ad-hoc skills
   # can be drafted in place.
   home.file.".claude/skills" = {
-    source = ../agents/skills;
+    source = config.my.agents.skills;
     recursive = true;
   };
 }

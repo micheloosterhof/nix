@@ -102,5 +102,8 @@
       "Bash(nc *)"
     ]
   },
-  "remoteControlAtStartup": true
+  "remoteControlAtStartup": true,
+  "enabledPlugins": {
+    "duckdb-skills@claude-plugins-official": false
+  }
 }
