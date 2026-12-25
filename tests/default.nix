@@ -832,4 +832,57 @@ lib.runTests {
       linuxSettings = true;
     };
   };
+
+  # Antigravity's read_file rules take bare absolute directory paths (already
+  # recursive, no glob syntax like /* or **), and command(regex:...) evaluates
+  # per whitespace-separated token so cross-pipe regexes are no-ops.
+  testAntigravityPermissionRules =
+    let
+      darwinPerms = mac.home-manager.users.mich.my.antigravity.settings.permissions;
+      linuxPerms = fusion.home-manager.users.mich.my.antigravity.settings.permissions;
+      allRules = darwinPerms.allow ++ darwinPerms.deny ++ linuxPerms.allow ++ linuxPerms.deny;
+      readFileRules = builtins.filter (lib.hasPrefix "read_file(") allRules;
+      isBareAbsolutePath =
+        rule:
+        let
+          target = lib.removeSuffix ")" (lib.removePrefix "read_file(" rule);
+        in
+        lib.hasPrefix "/" target
+        && !(lib.hasInfix "*" target)
+        && !(lib.hasInfix "?" target)
+        && !(lib.hasInfix "[" target);
+      commandRegexRules = builtins.filter (lib.hasPrefix "command(regex:") allRules;
+    in
+    {
+      expr = {
+        allReadFileBareAbsolute = builtins.all isBareAbsolutePath readFileRules;
+        noPipeRegex = builtins.all (r: !(lib.hasInfix "|" r)) commandRegexRules;
+        darwinAllow =
+          builtins.elem "read_file(/nix/store)" darwinPerms.allow
+          && builtins.elem "read_file(/run/current-system)" darwinPerms.allow
+          && builtins.elem "read_file(/opt/homebrew)" darwinPerms.allow;
+        linuxAllow =
+          builtins.elem "read_file(/nix/store)" linuxPerms.allow
+          && builtins.elem "read_file(/run/current-system)" linuxPerms.allow
+          && !(builtins.elem "read_file(/opt/homebrew)" linuxPerms.allow);
+        darwinDeny =
+          builtins.elem "read_file(/Users/mich/.ssh)" darwinPerms.deny
+          && builtins.elem "read_file(/Users/mich/.aws)" darwinPerms.deny
+          && builtins.elem "read_file(/Users/mich/.gnupg)" darwinPerms.deny
+          && builtins.elem "command(nc)" darwinPerms.deny;
+        linuxDeny =
+          builtins.elem "read_file(/home/mich/.ssh)" linuxPerms.deny
+          && builtins.elem "read_file(/home/mich/.aws)" linuxPerms.deny
+          && builtins.elem "read_file(/home/mich/.gnupg)" linuxPerms.deny
+          && builtins.elem "command(nc)" linuxPerms.deny;
+      };
+      expected = {
+        allReadFileBareAbsolute = true;
+        noPipeRegex = true;
+        darwinAllow = true;
+        linuxAllow = true;
+        darwinDeny = true;
+        linuxDeny = true;
+      };
+    };
 }

@@ -59,14 +59,14 @@ refuses "corrupt fragment" "$tmp/badfragment.json" "$tmp/live.json"
 # --union keeps existing live array entries while ensuring fragment entries are
 # present (deduplicated), without relaxing wholesale replacement of other arrays.
 cat >"$tmp/agy-frag.json" <<'JSON'
-{"permissions":{"allow":["read_file(/nix/store/*)"],"deny":["command(nc)"]}}
+{"permissions":{"allow":["read_file(/nix/store)"],"deny":["command(nc)"]}}
 JSON
 cat >"$tmp/agy-live.json" <<'JSON'
-{"model":"neon","permissions":{"allow":["command(git)","read_file(/nix/store/*)"],"deny":["command(old)"]}}
+{"model":"neon","permissions":{"allow":["command(git)","read_file(/nix/store)"],"deny":["command(old)"]}}
 JSON
 bash "$merge" --union permissions.allow "$tmp/agy-frag.json" "$tmp/agy-live.json"
 [ "$(jq -r .model "$tmp/agy-live.json")" = neon ] || fail "union: foreign top-level key lost"
-[ "$(jq -c .permissions.allow "$tmp/agy-live.json")" = '["command(git)","read_file(/nix/store/*)"]' ] || fail "union: allow list not merged cleanly"
+[ "$(jq -c .permissions.allow "$tmp/agy-live.json")" = '["command(git)","read_file(/nix/store)"]' ] || fail "union: allow list not merged cleanly"
 [ "$(jq -c .permissions.deny "$tmp/agy-live.json")" = '["command(nc)"]' ] || fail "union: non-unioned deny list not replaced"
 cp "$tmp/agy-live.json" "$tmp/agy-first.json"
 bash "$merge" --union permissions.allow "$tmp/agy-frag.json" "$tmp/agy-live.json"
