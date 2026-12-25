@@ -61,12 +61,13 @@
           else
             throw "eval-tests failed: ${builtins.toJSON failures}";
 
-        # merge-settings.sh keeps the authored Claude Code settings in a file
-        # Claude Code also writes to; the test pins the merge rules.
-        claude-settings-merge =
-          pkgs.runCommand "claude-settings-merge" { nativeBuildInputs = [ pkgs.jq ]; }
+        # merge-settings.sh keeps the authored agent settings (Claude Code, Pi,
+        # Antigravity) in files the agents also write to; the test pins the
+        # merge rules.
+        agent-settings-merge =
+          pkgs.runCommand "agent-settings-merge" { nativeBuildInputs = [ pkgs.jq ]; }
             ''
-              bash ${../users/mich/claude/merge-settings-test.sh} ${../users/mich/claude/merge-settings.sh}
+              bash ${../users/mich/agents/merge-settings-test.sh} ${../users/mich/agents/merge-settings.sh}
               touch $out
             '';
 

@@ -196,13 +196,13 @@ in
   home.file.".zsh_done".source = ./zsh_done;
 
   # Global agent instructions, version-controlled and synced across hosts.
-  home.file.".claude/CLAUDE.md".source = ./claude/CLAUDE.md;
-  home.file.".pi/agent/AGENTS.md".source = ./claude/CLAUDE.md;
-  home.file.".gemini/config/GEMINI.md".source = ./claude/CLAUDE.md;
+  home.file.".claude/CLAUDE.md".source = ./agents/CLAUDE.md;
+  home.file.".pi/agent/AGENTS.md".source = ./agents/CLAUDE.md;
+  home.file.".gemini/config/GEMINI.md".source = ./agents/CLAUDE.md;
 
   # Claude Code writes ~/.claude/settings.json itself (model choice,
   # permission grants), so it cannot be a store symlink. The authored keys
-  # in claude/settings.json (attribution, env, deny rules, hooks) are merged
+  # in agents/settings.json (attribution, env, deny rules, hooks) are merged
   # in at activation: they win, everything else in the file is kept.
   # The env block deliberately omits DISABLE_TELEMETRY (and DO_NOT_TRACK,
   # DISABLE_GROWTHBOOK, CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC): each turns
@@ -210,14 +210,14 @@ in
   # setting any of them silently removes Remote Control.
   # See https://code.claude.com/docs/en/remote-control
   home.activation.claudeSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    run env PATH=${lib.makeBinPath [ pkgs.jq ]}:$PATH bash ${./claude/merge-settings.sh} \
-      ${./claude/settings.json} "$HOME/.claude/settings.json"
+    run env PATH=${lib.makeBinPath [ pkgs.jq ]}:$PATH bash ${./agents/merge-settings.sh} \
+      ${./agents/settings.json} "$HOME/.claude/settings.json"
   '';
 
   # Pi also writes ~/.pi/agent/settings.json itself (defaultModel,
   # lastChangelogVersion), so merge the authored fragment the same way.
   home.activation.piSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    run env PATH=${lib.makeBinPath [ pkgs.jq ]}:$PATH bash ${./claude/merge-settings.sh} \
+    run env PATH=${lib.makeBinPath [ pkgs.jq ]}:$PATH bash ${./agents/merge-settings.sh} \
       ${./pi/settings.json} "$HOME/.pi/agent/settings.json"
   '';
 
@@ -255,7 +255,7 @@ in
       );
     in
     lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      run env PATH=${lib.makeBinPath [ pkgs.jq ]}:$PATH bash ${./claude/merge-settings.sh} \
+      run env PATH=${lib.makeBinPath [ pkgs.jq ]}:$PATH bash ${./agents/merge-settings.sh} \
         --union permissions.allow \
         ${settingsFragment} "$HOME/.gemini/antigravity-cli/settings.json"
     '';
@@ -265,11 +265,11 @@ in
   # both ~/.claude/skills and ~/.agents/skills so Claude Code and Pi share
   # the same skill set.
   home.file.".claude/skills" = {
-    source = ./claude/skills;
+    source = ./agents/skills;
     recursive = true;
   };
   home.file.".agents/skills" = {
-    source = ./claude/skills;
+    source = ./agents/skills;
     recursive = true;
   };
 

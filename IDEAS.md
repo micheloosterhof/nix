@@ -276,7 +276,7 @@ style: check against the repo, spec, one commit each) draws from here.
   token --user X)" gh ...` without switching the global login.
 - **Claude Code hygiene** (srid, dustinlyons): add `permissions.deny` rules
   for `rg`/`find`/`grep` over `/nix*` to the tracked
-  `users/mich/claude/settings.json` — stops agents from crawling the store
+  `users/mich/agents/settings.json` — stops agents from crawling the store
   and wedging sessions. Optional: the `sadjow/claude-code-nix` flake
   (overlay + its own cache, daily bumps) as an alternative to our
   unstable-overlay claude-code if nixpkgs-unstable ever lags.
@@ -2213,7 +2213,7 @@ resolving the storage dir from config with a `hasAttrByPath` fallback.
 - **`programs.mcp` as single MCP registry** (drupol) — define each MCP
   server once (command via `lib.getExe`, env, disabled by default), fan
   out via `enableMcpIntegration` on codex/opencode/vscode/zed. The
-  portable idea for users/mich/claude/.
+  portable idea for users/mich/agents/.
 - **mcp-gateway** (drupol) — one HTTP endpoint aggregating all registered
   stdio servers (systemd user service, YAML generated from
   `programs.mcp`).
@@ -2226,7 +2226,7 @@ resolving the storage dir from config with a `hasAttrByPath` fallback.
   symlinked into the agent's skills dir via a readDir helper;
   third-party Claude skills become lock-pinned and update with `nix
   flake update`. Directly relevant to the nix-managed claude config in
-  users/mich/claude/.
+  users/mich/agents/.
 - **Skill evals checked in beside the skill** (hoenn
   `nix/modules/aly/skills/nix/evals/*.json`) — one JSON file per scenario
   with `skills`, `query`, `expected_behavior`, and the field that earns its
