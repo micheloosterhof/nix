@@ -17,12 +17,9 @@
     internal = true;
     readOnly = true;
     description = "Skills tree linked into each agent's skills directory.";
-    default = pkgs.symlinkJoin {
-      name = "agent-skills";
-      paths = [
-        ./skills
-        "${inputs.duckdb-skills}/skills"
-      ];
+    default = import ./skills-tree.nix {
+      inherit pkgs;
+      inherit (inputs) duckdb-skills;
     };
   };
 

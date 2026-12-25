@@ -71,6 +71,27 @@
               touch $out
             '';
 
+        # Agents find a skill by its folder and its SKILL.md name, which must
+        # match (Pi enforces it). DuckDB's three shared skills carry a
+        # duckdb- prefix so generic names like query stay free.
+        agent-skills =
+          let
+            tree = import ../users/mich/agents/skills-tree.nix {
+              inherit pkgs;
+              inherit (inputs) duckdb-skills;
+            };
+          in
+          pkgs.runCommand "agent-skills" { } ''
+            cd ${tree}
+            for f in */SKILL.md; do
+              dir=''${f%/SKILL.md}
+              grep -qx "name: $dir" "$f" || { echo "$f: name does not match $dir"; exit 1; }
+            done
+            [ "$(ls -d duckdb-* | tr '\n' ' ')" = "duckdb-convert-file duckdb-query duckdb-read-file " ] \
+              || { echo "duckdb skills: $(ls -d duckdb-* | tr '\n' ' ')"; exit 1; }
+            touch $out
+          '';
+
         # guarded-test.sh decides on a remote host whether a config stays;
         # the test pins that a confirm racing the timeout never wins.
         guarded-test = pkgs.runCommand "guarded-test" { } ''
