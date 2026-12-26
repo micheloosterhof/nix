@@ -33,6 +33,10 @@ let
 
           # Releases weekly; want the latest editor.
           zed-editor = pin "zed-editor";
+
+          # Plex can't update itself from the store, and stable trails its
+          # releases; the plex FHS wrapper picks this up as its plexRaw.
+          plexRaw = pin "plexRaw";
         }
       )
     ];
