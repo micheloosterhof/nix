@@ -71,6 +71,26 @@
               touch $out
             '';
 
+        # The git diff drivers name the enclosing binding in a *.nix hunk
+        # header. A change inside tests.bar must be headed by that line,
+        # whole: git's own default would give nothing here.
+        git-diff-drivers =
+          let
+            drivers = import ../users/mich/git-diff-drivers.nix;
+          in
+          pkgs.runCommand "git-diff-drivers" { nativeBuildInputs = [ pkgs.git ]; } ''
+            export HOME=$TMPDIR
+            git init -q repo && cd repo
+            printf '%s\n' ${pkgs.lib.escapeShellArgs drivers.attributes} > .gitattributes
+            git config diff.nix.xfuncname ${pkgs.lib.escapeShellArg drivers.nixFuncname}
+            printf '{\n  tests.bar = {\n    a = 1;\n    b = 2;\n    c = 3;\n  };\n}\n' > sample.nix
+            git add . && git -c user.name=t -c user.email=t@t commit -qm sample
+            printf '{\n  tests.bar = {\n    a = 1;\n    b = 2;\n    c = 4;\n  };\n}\n' > sample.nix
+            header=$(git diff -U1 sample.nix | grep '^@@' | sed 's/^@@[^@]*@@ //')
+            [ "$header" = "tests.bar = {" ] || { echo "nix hunk header: '$header'"; exit 1; }
+            touch $out
+          '';
+
         # Agents find a skill by its folder and its SKILL.md name, which must
         # match (Pi enforces it). DuckDB's three shared skills carry a
         # duckdb- prefix so generic names like query stay free.

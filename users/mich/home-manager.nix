@@ -21,6 +21,8 @@ let
   # directly — workstations and headless pet servers alike — carries the
   # full toolkit.
   fullTools = osConfig.my.tools.full;
+
+  gitDiffDrivers = import ./git-diff-drivers.nix;
 in
 {
   imports = [
@@ -440,6 +442,8 @@ in
       commit.verbose = true;
       # Histogram reads better than the myers default on moved blocks.
       diff.algorithm = "histogram";
+      # Hunk headers in *.nix name the enclosing binding (git-diff-drivers.nix).
+      diff.nix.xfuncname = gitDiffDrivers.nixFuncname;
       # Fall back to a three-way merge when a patch does not apply cleanly.
       am.threeWay = true;
       # `git stash show` prints the diff, not only the file list.
@@ -478,6 +482,10 @@ in
       # push needs no token.
       url."git@github.com:".pushInsteadOf = lib.mkIf isDarwin "https://github.com/";
     };
+
+    # Per-language diff drivers, so hunk headers name the enclosing
+    # function, heading or Nix binding.
+    attributes = gitDiffDrivers.attributes;
 
     # Global excludes applied to every repo, in addition to per-repo
     # .gitignore. Includes safety nets for secrets that must never be
