@@ -2,13 +2,38 @@
 # ABOUTME: exposed as the flake.modules.nixos.plex aggregate for hosts to compose.
 { ... }:
 {
-  flake.modules.nixos.plex = {
-    # Plex is unfree.
-    nixpkgs.config.allowUnfree = true;
+  flake.modules.nixos.plex =
+    { lib, ... }:
+    {
+      # Plex is unfree.
+      nixpkgs.config.allowUnfree = true;
 
-    services.plex = {
-      enable = true;
-      openFirewall = true;
+      services.plex = {
+        enable = true;
+        openFirewall = true;
+      };
+
+      # Plex faces the LAN and is a closed-source binary, so it gets more
+      # sandboxing than the NixOS module sets. It runs its downloaded codecs
+      # from /var/lib/plex, so exec stays allowed outside the store, and it
+      # reads /proc/cpuinfo and /proc/meminfo, so /proc keeps its full subset.
+      systemd.services.plex.serviceConfig = {
+        # Without Plex Pass there is no hardware transcoding, so no devices.
+        PrivateDevices = lib.mkForce true;
+        CapabilityBoundingSet = "";
+        AmbientCapabilities = "";
+        ProtectClock = true;
+        ProtectHostname = true;
+        ProtectKernelLogs = true;
+        ProtectProc = "invisible";
+        RestrictNamespaces = true;
+        RemoveIPC = true;
+        SystemCallArchitectures = "native";
+        # EPERM rather than a kill, so an unexpected call fails in Plex's
+        # own error handling instead of crashing the server.
+        SystemCallFilter = [ "@system-service" ];
+        SystemCallErrorNumber = "EPERM";
+        UMask = "0077";
+      };
     };
-  };
 }
