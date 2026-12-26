@@ -26,12 +26,18 @@
         ProtectHostname = true;
         ProtectKernelLogs = true;
         ProtectProc = "invisible";
-        RestrictNamespaces = true;
+        # nixpkgs runs Plex inside bubblewrap (an FHS environment), which
+        # builds Plex's file view in its own user and mount namespace with
+        # mount and pivot_root; every other namespace stays blocked.
+        RestrictNamespaces = "user mnt";
         RemoveIPC = true;
         SystemCallArchitectures = "native";
         # EPERM rather than a kill, so an unexpected call fails in Plex's
         # own error handling instead of crashing the server.
-        SystemCallFilter = [ "@system-service" ];
+        SystemCallFilter = [
+          "@system-service"
+          "@mount"
+        ];
         SystemCallErrorNumber = "EPERM";
         UMask = "0077";
       };
