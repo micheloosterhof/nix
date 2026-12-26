@@ -13,6 +13,21 @@
     systemd.services.tailscaled.serviceConfig = {
       NoExecPaths = [ "/" ];
       ExecPaths = [ builtins.storeDir ];
+
+      # tailscaled runs as root and needs the network, /dev/net/tun, kernel
+      # modules (tun, nftables) and a writable /etc for DNS, so those stay.
+      # It never needs home directories, the clock, the hostname or the
+      # kernel log, so those are taken away.
+      ProtectHome = true;
+      PrivateTmp = true;
+      ProtectClock = true;
+      ProtectHostname = true;
+      ProtectKernelLogs = true;
+      ProtectControlGroups = true;
+      LockPersonality = true;
+      RestrictRealtime = true;
+      RestrictSUIDSGID = true;
+      SystemCallArchitectures = "native";
     };
 
     # Trust the tailnet: our own authenticated devices reach any service over
