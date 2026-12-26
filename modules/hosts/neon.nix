@@ -10,7 +10,7 @@
       ../../users/mich/darwin.nix
 
       (
-        { pkgs, ... }:
+        { lib, pkgs, ... }:
         {
           # Set in Sept 2024 as part of the macOS Sequoia release.
           system.stateVersion = 5;
@@ -116,11 +116,33 @@
             fi
           '';
 
-          # Attach interactive `agy` sessions to the running Remote Control
-          # daemon on neon (CLI 1.6.0+). "attach" rather than "auto-start" so
-          # a local-only `agy server` never grabs cli-server.lock ahead of
-          # `agy remote-control start --name neon`.
-          home-manager.users.mich.my.antigravity.settings.sharedServer = "attach";
+          # Attach interactive `agy` sessions to the shared CLI server that
+          # the agy-server agent below starts at login, so conversations
+          # outlive the terminal they started in. "attach" rather than
+          # "auto-start" so only launchd starts the server.
+          home-manager.users.mich =
+            { config, ... }:
+            {
+              my.antigravity.settings.sharedServer = "attach";
+
+              # Runs through a login zsh so agent shell commands get the same
+              # PATH as a terminal; launchd's own PATH lacks the nix profiles.
+              # KeepAlive restarts it only after a non-zero exit, so a clean
+              # stop stays stopped.
+              launchd.agents.agy-server = {
+                enable = true;
+                config = {
+                  ProgramArguments = [
+                    "/bin/zsh"
+                    "-lc"
+                    "exec ${lib.getExe' pkgs.antigravity-cli "agy"} --log-file=${config.home.homeDirectory}/.gemini/antigravity-cli/daemon/cli-server.log server run"
+                  ];
+                  RunAtLoad = true;
+                  KeepAlive.SuccessfulExit = false;
+                  StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/agy-server.log";
+                };
+              };
+            };
 
           environment.shells = with pkgs; [
             bashInteractive
