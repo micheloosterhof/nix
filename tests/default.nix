@@ -916,6 +916,19 @@ lib.runTests {
     };
   };
 
+  # Antigravity's terminal sandbox is on outside auto mode too, on every
+  # platform; the permission rules above assume it.
+  testAntigravityTerminalSandboxOn = {
+    expr = {
+      darwin = mac.home-manager.users.mich.my.antigravity.settings.enableTerminalSandbox or null;
+      linux = fusion.home-manager.users.mich.my.antigravity.settings.enableTerminalSandbox or null;
+    };
+    expected = {
+      darwin = true;
+      linux = true;
+    };
+  };
+
   # Every agent reads one skills tree (my.agents.skills; its contents are
   # pinned by the agent-skills check), so Claude and the ~/.agents readers
   # (Pi, Antigravity) see the same set.

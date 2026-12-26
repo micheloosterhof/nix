@@ -20,6 +20,11 @@ in
   };
 
   config = {
+    # Commands run in the terminal sandbox outside auto mode as well; auto
+    # mode turns it on by itself.
+    my.antigravity.settings.enableTerminalSandbox = true;
+    my.antigravity.settings.showFeedbackSurvey = false;
+
     my.antigravity.settings.permissions = {
       # Antigravity's read_file rules take bare absolute directory paths
       # (recursive by default) and mount them read-only in the terminal
