@@ -284,3 +284,6 @@ done_send_notification() {
   osc777.sh "$2" "$3"
 }
 [ -e ${HOME}/.zsh_done ] && source ${HOME}/.zsh_done
+
+# Tab layouts (rdl, rds, rsl) for shells running inside Rex.
+[ -n "$REX_BLOCK" ] && [ -e ${HOME}/.zsh_rex_layouts ] && source ${HOME}/.zsh_rex_layouts

@@ -1,0 +1,120 @@
+# ABOUTME: Rex tab layouts for zsh: rdl, rds and rsl split the current tab
+# ABOUTME: into editor, agent, diff and terminal blocks. zshrc loads it in Rex.
+# Ported from lukehsiao/dotfiles (fish), which ports Omarchy's herdr layouts (MIT).
+
+# Agent a layout starts when none is given.
+: ${REX_LAYOUT_AGENT:=claude}
+
+# Layout tree builders for session.new_split, in jq. A block runs its command
+# in an interactive login zsh that stays open after it; with no command it is
+# a plain zsh. chain stacks n blocks in one direction with even shares, and
+# columns puts one chain per entry of a list of row counts side by side.
+_rex_layout_jq='
+  def block($cmd):
+    {block: {flavor: "com.superlogical.terminal.shell",
+             options: {cwd: $cwd, shell: "none",
+                       command: (if $cmd == "" then ["zsh", "-il"]
+                                 else ["zsh", "-lic", $cmd + "; exec zsh -il"] end)}}};
+  def split($dir; $ratio; $before; $after):
+    {split: {direction: $dir, ratio: $ratio, before: $before, after: $after}};
+  def chain($n; $dir; $b):
+    if $n == 1 then $b else split($dir; 1 / $n; $b; chain($n - 1; $dir; $b)) end;
+  def columns($rows; $b):
+    if ($rows | length) == 1 then chain($rows[0]; "vertical"; $b)
+    else split("horizontal"; 1 / ($rows | length);
+               chain($rows[0]; "vertical"; $b); columns($rows[1:]; $b)) end;
+'
+
+# Put the blocks of layout $5 (a jq expression over the builders above) on
+# side $3 of block or split $1, split $2, giving the anchor's side ratio $4.
+# The sizes are part of the request, so the split appears at them. Prints the
+# id of the split made at the anchor.
+_rex_layout_add() {
+  local anchor=$1 direction=$2 side=$3 ratio=$4 layout=$5
+  local request split
+  request=$(jq -nc --arg cwd "$PWD" --arg anchor "$anchor" --arg dir "$direction" \
+    --arg side "$side" --argjson ratio "$ratio" --arg agent "$_rex_layout_agent" \
+    --arg second "$_rex_layout_second" --arg diff "$_rex_layout_diff_watch" \
+    --argjson rows "${_rex_layout_rows:-[]}" \
+    "$_rex_layout_jq"'{anchor_id: $anchor, direction: $dir, side: $side,
+                       ratio: $ratio, layout: ('"$layout"')}') || return 1
+  split=$(rex api call -s "$REX_BLOCK" session.new_split "$request" | jq -r '.split_ids[0]') || return 1
+  [[ -n $split && $split != null ]] || return 1
+  print -r -- "$split"
+}
+
+_rex_layout_require_rex() {
+  [[ -n $REX_BLOCK ]] && return 0
+  print -u2 "$1 needs a shell running inside Rex (REX_BLOCK is unset)."
+  return 1
+}
+
+# Re-renders the working-tree diff through delta whenever it changes.
+_rex_layout_diff_watch='last=; while :; do now=$(git diff HEAD 2>/dev/null | shasum); if [[ $now != "$last" ]]; then clear; git diff HEAD | delta --paging=never; last=$now; fi; sleep 2; done'
+
+# Dev layout: editor, agent column on the right (30%), terminal strip along
+# the bottom (15%). A second agent, if given, shares the agent column.
+rdl() {
+  if [[ $1 == -h || $1 == --help || $# -gt 2 ]]; then
+    print "Usage: rdl [agent] [second_agent]   (default agent: $REX_LAYOUT_AGENT)"
+    [[ $# -gt 2 ]] && return 1 || return 0
+  fi
+  _rex_layout_require_rex rdl || return 1
+  local _rex_layout_agent=${1:-$REX_LAYOUT_AGENT} _rex_layout_second=$2 agents top
+  agents='block($agent)'
+  [[ -n $2 ]] && agents='split("vertical"; 0.5; block($agent); block($second))'
+  rex window rename "${PWD:t}" >/dev/null
+  top=$(_rex_layout_add "$REX_BLOCK" horizontal after 0.7 "$agents") || return 1
+  _rex_layout_add "$top" vertical after 0.85 'block("")' >/dev/null || return 1
+  # This shell is busy until rdl returns, so the editor starts right after.
+  rex send -b "$REX_BLOCK" -- "$EDITOR ." && rex send-key -b "$REX_BLOCK" enter
+}
+
+# Dev square: editor top left, live diff top right, terminal bottom left,
+# agent bottom right.
+rds() {
+  if [[ $1 == -h || $1 == --help || $# -gt 1 ]]; then
+    print "Usage: rds [agent]   (default agent: $REX_LAYOUT_AGENT)"
+    [[ $# -gt 1 ]] && return 1 || return 0
+  fi
+  _rex_layout_require_rex rds || return 1
+  local _rex_layout_agent=${1:-$REX_LAYOUT_AGENT} top
+  rex window rename "${PWD:t}" >/dev/null
+  top=$(_rex_layout_add "$REX_BLOCK" horizontal after 0.5 'block($diff)') || return 1
+  _rex_layout_add "$top" vertical after 0.5 \
+    'split("horizontal"; 0.5; block(""); block($agent))' >/dev/null || return 1
+  rex send -b "$REX_BLOCK" -- "$EDITOR ." && rex send-key -b "$REX_BLOCK" enter
+}
+
+# Swarm layout: the same command in N blocks, tiled in a grid of
+# ceil(sqrt(N)) columns. The current block is the top of the first column.
+rsl() {
+  if [[ $1 == -h || $1 == --help || ! $1 == <1-> ]]; then
+    print "Usage: rsl <count> [command]   (default command: $REX_LAYOUT_AGENT)"
+    [[ $1 == -h || $1 == --help ]] && return 0 || return 1
+  fi
+  _rex_layout_require_rex rsl || return 1
+  local count=$1 _rex_layout_agent=${2:-$REX_LAYOUT_AGENT}
+  zmodload zsh/mathfunc
+  local cols=$(( int(ceil(sqrt(count))) )) index first_rows anchor=$REX_BLOCK
+  # The first count % cols columns take one extra row.
+  local -a rows
+  for ((index = 0; index < cols; index++)); do
+    rows+=($(( count / cols + (index < count % cols ? 1 : 0) )))
+  done
+  rex window rename "${PWD:t}" >/dev/null
+
+  # The rest of the first column, below the current block.
+  first_rows=${rows[1]}
+  if ((first_rows > 1)); then
+    anchor=$(_rex_layout_add "$REX_BLOCK" vertical after $((1.0 / first_rows)) \
+      "chain($((first_rows - 1)); \"vertical\"; block(\$agent))") || return 1
+  fi
+  # The other columns, to the right of the first.
+  if ((cols > 1)); then
+    local _rex_layout_rows="[${(j:,:)rows[2,-1]}]"
+    _rex_layout_add "$anchor" horizontal after $((1.0 / cols)) 'columns($rows; block($agent))' >/dev/null || return 1
+  fi
+
+  rex send -b "$REX_BLOCK" -- "$_rex_layout_agent" && rex send-key -b "$REX_BLOCK" enter
+}

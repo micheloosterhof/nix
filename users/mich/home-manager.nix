@@ -202,6 +202,7 @@ in
   home.file.".zshrc".source = ./zshrc;
   home.file.".zlogout".source = ./zlogout;
   home.file.".zsh_done".source = ./zsh_done;
+  home.file.".zsh_rex_layouts".source = ./zsh_rex_layouts;
 
   # Personal scripts; both shells put ~/.bin on PATH. A real directory
   # (recursive) so ad-hoc scripts can live alongside the managed ones.
