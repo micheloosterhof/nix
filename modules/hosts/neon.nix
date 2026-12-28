@@ -142,6 +142,25 @@
                   StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/agy-server.log";
                 };
               };
+
+              # Remote Control from the web and phone. `agy remote-control
+              # start` registers neon (once, by hand) and writes its own
+              # LaunchAgent with a fixed store path; this agent runs the same
+              # daemon from the current package and a login zsh instead.
+              launchd.agents.agy-remote-control = {
+                enable = true;
+                config = {
+                  ProgramArguments = [
+                    "/bin/zsh"
+                    "-lc"
+                    "exec ${lib.getExe' pkgs.antigravity-cli "agy"} remote-control serve"
+                  ];
+                  RunAtLoad = true;
+                  KeepAlive.SuccessfulExit = false;
+                  StandardOutPath = "${config.home.homeDirectory}/Library/Logs/antigravity-cli-daemon.log";
+                  StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/antigravity-cli-daemon.log";
+                };
+              };
             };
 
           environment.shells = with pkgs; [
