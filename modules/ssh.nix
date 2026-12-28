@@ -9,6 +9,10 @@ let
       enable = true;
       settings.PasswordAuthentication = false;
       settings.PermitRootLogin = "no";
+      # Keys come only from nix (/etc/ssh/authorized_keys.d), so a key
+      # dropped into ~/.ssh/authorized_keys by a process running as mich
+      # grants no login.
+      authorizedKeysInHomedir = false;
       # Post-quantum hybrid key exchange only (no classical 256-bit ECC / DH
       # fallback, per Dec 2026 NSA/CNSA guidance against HNDL).
       settings.KexAlgorithms = [
