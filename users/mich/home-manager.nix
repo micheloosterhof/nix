@@ -228,6 +228,12 @@ in
     source = ./captive-browser.toml;
   };
 
+  # A Quartz filter for Preview's Export > Quartz Filter menu: shrinks a PDF
+  # with less quality loss than the built-in "Reduce File Size".
+  home.file."Library/Filters/reduce-size-good-quality.qfilter" = lib.mkIf isDarwin {
+    source = ./reduce-size-good-quality.qfilter;
+  };
+
   # macOS file associations: register Zed as the default app for these
   # types with Launch Services. duti resolves the bundle ID (dev.zed.Zed),
   # so this is independent of the app's store path. Roles: viewer, editor,
