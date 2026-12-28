@@ -22,12 +22,13 @@ let
     # Remote Control from the web and phone. `agy remote-control start`
     # registers the machine (once, by hand) and writes its own login item
     # with a fixed store path; this runs the same daemon from the current
-    # package instead.
-    agy-remote-control = "${agy} remote-control serve";
+    # package instead. `start` also deletes any unit named
+    # agy-remote-control, the name of an old agy installer's service.
+    antigravity-remote-control = "${agy} remote-control serve";
   };
   logs = {
     agy-server = "${homeDir}/Library/Logs/agy-server.log";
-    agy-remote-control = "${homeDir}/Library/Logs/antigravity-cli-daemon.log";
+    antigravity-remote-control = "${homeDir}/Library/Logs/antigravity-cli-daemon.log";
   };
 in
 {
