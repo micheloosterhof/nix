@@ -13,21 +13,21 @@ let
   settingsFragment = jsonFormat.generate "antigravity-settings.json" config.my.antigravity.settings;
   inherit (pkgs.stdenv.hostPlatform) isDarwin isLinux;
 
-  # Each daemon runs through a login zsh so agent shell commands get the
-  # same PATH as a terminal; launchd's and systemd's own PATH lack the nix
-  # profiles.
+  # Each daemon is a script for a login zsh, so agent shell commands get
+  # the same PATH as a terminal; launchd's and systemd's own PATH lack the
+  # nix profiles.
   agy = lib.getExe' pkgs.antigravity-cli "agy";
   daemons = {
-    agy-server = "${agy} --log-file=${homeDir}/.gemini/antigravity-cli/daemon/cli-server.log server run";
+    agy-server = "exec ${agy} --log-file=${homeDir}/.gemini/antigravity-cli/daemon/cli-server.log server run";
     # Remote Control from the web and phone. `agy remote-control start`
     # registers the machine (once, by hand) and writes its own login item
     # with a fixed store path; this runs the same daemon from the current
     # package instead. `start` also deletes any unit named
     # agy-remote-control, the name of an old agy installer's service.
-    # --server attaches to agy-server's server and fails while there is
-    # none, so it is restarted later; without it, serve starts a server of
-    # its own when it wins the race at login, and agy-server then fails.
-    antigravity-remote-control = "${agy} --server remote-control serve";
+    # serve starts a server of its own when none is running yet, which
+    # leaves agy-server failing, so it waits for agy-server's server first
+    # (`agy server status` exits 0 either way; only its text tells).
+    antigravity-remote-control = "until ${agy} server status 2>/dev/null | grep -q '^Status: running'; do sleep 2; done; exec ${agy} remote-control serve";
   };
   logs = {
     agy-server = "${homeDir}/Library/Logs/agy-server.log";
@@ -108,7 +108,7 @@ in
             ProgramArguments = [
               "/bin/zsh"
               "-lc"
-              "exec ${command}"
+              command
             ];
             RunAtLoad = true;
             KeepAlive.SuccessfulExit = false;
@@ -123,10 +123,9 @@ in
         lib.mapAttrs (name: command: {
           Unit = {
             Description = "Antigravity CLI ${name}";
-            After = lib.optional (name != "agy-server") "agy-server.service";
           };
           Service = {
-            ExecStart = "${lib.getExe pkgs.zsh} -lc ${lib.escapeShellArg "exec ${command}"}";
+            ExecStart = "${lib.getExe pkgs.zsh} -lc ${lib.escapeShellArg command}";
             Restart = "on-failure";
             RestartSec = 30;
           };
