@@ -998,4 +998,16 @@ lib.runTests {
         ];
     expected = true;
   };
+
+  # modules/overlays.nix: fail evaluation on deprecated nixpkgs aliases instead
+  # of resolving them silently across bumps.
+  testAllowAliasesDisabled = {
+    expr = lib.all (cfg: (cfg.nixpkgs.config.allowAliases or true) == false) [
+      fusion
+      nitrogen
+      mac
+      container
+    ];
+    expected = true;
+  };
 }

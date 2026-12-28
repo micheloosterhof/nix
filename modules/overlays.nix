@@ -3,13 +3,20 @@
 { inputs, ... }:
 let
   shared = {
+    # Fail evaluation on deprecated nixpkgs aliases rather than resolving them
+    # silently across input bumps.
+    nixpkgs.config.allowAliases = false;
+
     nixpkgs.overlays = [
       (
         _final: prev:
         let
           unstable = import inputs.nixpkgs-unstable {
             system = prev.stdenv.hostPlatform.system;
-            config.allowUnfree = true;
+            config = {
+              allowUnfree = true;
+              allowAliases = false;
+            };
           };
 
           # The unstable package, with an evaluation warning once stable
