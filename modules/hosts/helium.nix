@@ -27,6 +27,9 @@
           # interface wholesale; the kernel hardening still applies.
           networking.firewall.trustedInterfaces = [ "eno2" ];
 
+          # An always-on machine for agy work from the web and phone.
+          home-manager.users.mich.my.antigravity.daemons = true;
+
           # This host's sops secrets, decrypted with /var/lib/sops-nix/key.txt
           # (native PQ age1pq1...). Replaces the committed console password hash
           # in users/mich/nixos.nix.

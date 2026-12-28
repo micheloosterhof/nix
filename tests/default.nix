@@ -899,22 +899,40 @@ lib.runTests {
     };
   };
 
-  # Antigravity sharedServer ("attach", for the Remote Control daemon on CLI
-  # 1.6.0+) is scoped to neon only; Linux hosts stay standalone.
-  testAntigravitySharedServerNeonOnly = {
-    expr = {
-      neon = mac.home-manager.users.mich.my.antigravity.settings.sharedServer or null;
-      fusion = fusion.home-manager.users.mich.my.antigravity.settings ? sharedServer;
-      helium = helium.home-manager.users.mich.my.antigravity.settings ? sharedServer;
-      nitrogen = nitrogen.home-manager.users.mich.my.antigravity.settings ? sharedServer;
+  # Antigravity sessions attach to the shared server ("attach") exactly where
+  # my.antigravity.daemons runs that server (neon, helium): attach with no
+  # server running fails every session; other hosts stay standalone.
+  testAntigravitySharedServerWithDaemons =
+    let
+      agy = cfg: {
+        sharedServer = cfg.home-manager.users.mich.my.antigravity.settings.sharedServer or null;
+        daemons = cfg.home-manager.users.mich.my.antigravity.daemons;
+      };
+    in
+    {
+      expr = lib.mapAttrs (_: agy) {
+        neon = mac;
+        inherit fusion helium nitrogen;
+      };
+      expected = {
+        neon = {
+          sharedServer = "attach";
+          daemons = true;
+        };
+        helium = {
+          sharedServer = "attach";
+          daemons = true;
+        };
+        fusion = {
+          sharedServer = null;
+          daemons = false;
+        };
+        nitrogen = {
+          sharedServer = null;
+          daemons = false;
+        };
+      };
     };
-    expected = {
-      neon = "attach";
-      fusion = false;
-      helium = false;
-      nitrogen = false;
-    };
-  };
 
   # Antigravity's terminal sandbox is on outside auto mode too, on every
   # platform; the permission rules above assume it.
