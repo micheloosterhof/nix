@@ -13,26 +13,19 @@ let
   settingsFragment = jsonFormat.generate "antigravity-settings.json" config.my.antigravity.settings;
   inherit (pkgs.stdenv.hostPlatform) isDarwin isLinux;
 
-  # Each daemon is a script for a login zsh, so agent shell commands get
-  # the same PATH as a terminal; launchd's and systemd's own PATH lack the
-  # nix profiles.
-  agy = lib.getExe' pkgs.antigravity-cli "agy";
-  daemons = {
-    agy-server = "exec ${agy} --log-file=${homeDir}/.gemini/antigravity-cli/daemon/cli-server.log server run";
-    # Remote Control from the web and phone. `agy remote-control start`
-    # registers the machine (once, by hand) and writes its own login item
-    # with a fixed store path; this runs the same daemon from the current
-    # package instead. `start` also deletes any unit named
-    # agy-remote-control, the name of an old agy installer's service.
-    # serve starts a server of its own when none is running yet, which
-    # leaves agy-server failing, so it waits for agy-server's server first
-    # (`agy server status` exits 0 either way; only its text tells).
-    antigravity-remote-control = "until ${agy} server status 2>/dev/null | grep -q '^Status: running'; do sleep 2; done; exec ${agy} remote-control serve";
-  };
-  logs = {
-    agy-server = "${homeDir}/Library/Logs/agy-server.log";
-    antigravity-remote-control = "${homeDir}/Library/Logs/antigravity-cli-daemon.log";
-  };
+  # Remote Control from the web and phone. `agy remote-control start`
+  # registers the machine (once, by hand) and writes its own login item with
+  # a fixed store path; this runs the same daemon from the current package
+  # instead. The daemon is also the shared CLI server that interactive
+  # sessions attach to, and it signs in with the registration, which the
+  # service managers can read where `agy server run` finds no sign-in
+  # (helium). It runs through a login zsh so agent shell commands get the
+  # same PATH as a terminal; launchd's and systemd's own PATH lack the nix
+  # profiles.
+  serve = "exec ${lib.getExe' pkgs.antigravity-cli "agy"} remote-control serve";
+  # `start` deletes any unit named agy-remote-control, the name of an old
+  # agy installer's service, so this one is named differently.
+  name = "antigravity-remote-control";
 in
 {
   options.my.antigravity.settings = lib.mkOption {
@@ -42,9 +35,9 @@ in
   };
 
   options.my.antigravity.daemons = lib.mkEnableOption ''
-    the shared agy CLI server and Remote Control at login, so conversations
-    outlive the terminal they started in and the machine shows up on the web
-    and phone'';
+    agy Remote Control at login, which also serves the shared CLI server, so
+    conversations outlive the terminal they started in and the machine shows
+    up on the web and phone'';
 
   config = lib.mkMerge [
     {
@@ -95,43 +88,41 @@ in
     }
 
     (lib.mkIf config.my.antigravity.daemons {
-      # Interactive `agy` sessions attach to the shared server below; "attach"
-      # rather than "auto-start" so only the service manager starts it.
+      # Interactive `agy` sessions attach to the daemon's shared server;
+      # "attach" rather than "auto-start" so only the service manager starts
+      # a server.
       my.antigravity.settings.sharedServer = "attach";
 
-      # KeepAlive restarts a daemon only after a non-zero exit, so a clean
-      # stop stays stopped.
-      launchd.agents = lib.mkIf isDarwin (
-        lib.mapAttrs (name: command: {
-          enable = true;
-          config = {
-            ProgramArguments = [
-              "/bin/zsh"
-              "-lc"
-              command
-            ];
-            RunAtLoad = true;
-            KeepAlive.SuccessfulExit = false;
-            StandardOutPath = logs.${name};
-            StandardErrorPath = logs.${name};
-          };
-        }) daemons
-      );
+      # KeepAlive restarts it only after a non-zero exit, so a clean stop
+      # stays stopped.
+      launchd.agents.${name} = lib.mkIf isDarwin {
+        enable = true;
+        config = {
+          ProgramArguments = [
+            "/bin/zsh"
+            "-lc"
+            serve
+          ];
+          RunAtLoad = true;
+          KeepAlive.SuccessfulExit = false;
+          StandardOutPath = "${homeDir}/Library/Logs/antigravity-cli-daemon.log";
+          StandardErrorPath = "${homeDir}/Library/Logs/antigravity-cli-daemon.log";
+        };
+      };
 
-      # Linger keeps mich's user manager, and these, running without a login.
-      systemd.user.services = lib.mkIf isLinux (
-        lib.mapAttrs (name: command: {
-          Unit = {
-            Description = "Antigravity CLI ${name}";
-          };
-          Service = {
-            ExecStart = "${lib.getExe pkgs.zsh} -lc ${lib.escapeShellArg command}";
-            Restart = "on-failure";
-            RestartSec = 30;
-          };
-          Install.WantedBy = [ "default.target" ];
-        }) daemons
-      );
+      # Linger keeps mich's user manager, and this, running without a login.
+      # Exit 3 means not signed in or not registered, which a restart can't
+      # fix.
+      systemd.user.services.${name} = lib.mkIf isLinux {
+        Unit.Description = "agy Remote Control and shared CLI server";
+        Service = {
+          ExecStart = "${lib.getExe pkgs.zsh} -lc ${lib.escapeShellArg serve}";
+          Restart = "on-failure";
+          RestartSec = 30;
+          RestartPreventExitStatus = 3;
+        };
+        Install.WantedBy = [ "default.target" ];
+      };
     })
   ];
 }
