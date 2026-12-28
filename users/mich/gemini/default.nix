@@ -24,7 +24,10 @@ let
     # with a fixed store path; this runs the same daemon from the current
     # package instead. `start` also deletes any unit named
     # agy-remote-control, the name of an old agy installer's service.
-    antigravity-remote-control = "${agy} remote-control serve";
+    # --server attaches to agy-server's server and fails while there is
+    # none, so it is restarted later; without it, serve starts a server of
+    # its own when it wins the race at login, and agy-server then fails.
+    antigravity-remote-control = "${agy} --server remote-control serve";
   };
   logs = {
     agy-server = "${homeDir}/Library/Logs/agy-server.log";
@@ -118,7 +121,10 @@ in
       # Linger keeps mich's user manager, and these, running without a login.
       systemd.user.services = lib.mkIf isLinux (
         lib.mapAttrs (name: command: {
-          Unit.Description = "Antigravity CLI ${name}";
+          Unit = {
+            Description = "Antigravity CLI ${name}";
+            After = lib.optional (name != "agy-server") "agy-server.service";
+          };
           Service = {
             ExecStart = "${lib.getExe pkgs.zsh} -lc ${lib.escapeShellArg "exec ${command}"}";
             Restart = "on-failure";
