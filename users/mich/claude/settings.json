@@ -103,9 +103,6 @@
     ]
   },
   "remoteControlAtStartup": true,
-  "enabledPlugins": {
-    "duckdb-skills@claude-plugins-official": false
-  },
   "hooks": {
     "SessionStart": [
       {
