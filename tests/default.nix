@@ -984,4 +984,18 @@ lib.runTests {
         fusionTailscaled = storeOnly;
       };
     };
+
+  # modules/pki.nix: distrusted root CAs stay blacklisted across NixOS,
+  # containers, and Darwin.
+  testPkiCaBlacklist = {
+    expr =
+      lib.all (cfg: builtins.elem "Comodo AAA Services root" cfg.security.pki.caCertificateBlacklist)
+        [
+          fusion
+          nitrogen
+          mac
+          container
+        ];
+    expected = true;
+  };
 }
