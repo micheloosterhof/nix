@@ -116,52 +116,7 @@
             fi
           '';
 
-          # Attach interactive `agy` sessions to the shared CLI server that
-          # the agy-server agent below starts at login, so conversations
-          # outlive the terminal they started in. "attach" rather than
-          # "auto-start" so only launchd starts the server.
-          home-manager.users.mich =
-            { config, ... }:
-            {
-              my.antigravity.settings.sharedServer = "attach";
-
-              # Runs through a login zsh so agent shell commands get the same
-              # PATH as a terminal; launchd's own PATH lacks the nix profiles.
-              # KeepAlive restarts it only after a non-zero exit, so a clean
-              # stop stays stopped.
-              launchd.agents.agy-server = {
-                enable = true;
-                config = {
-                  ProgramArguments = [
-                    "/bin/zsh"
-                    "-lc"
-                    "exec ${lib.getExe' pkgs.antigravity-cli "agy"} --log-file=${config.home.homeDirectory}/.gemini/antigravity-cli/daemon/cli-server.log server run"
-                  ];
-                  RunAtLoad = true;
-                  KeepAlive.SuccessfulExit = false;
-                  StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/agy-server.log";
-                };
-              };
-
-              # Remote Control from the web and phone. `agy remote-control
-              # start` registers neon (once, by hand) and writes its own
-              # LaunchAgent with a fixed store path; this agent runs the same
-              # daemon from the current package and a login zsh instead.
-              launchd.agents.agy-remote-control = {
-                enable = true;
-                config = {
-                  ProgramArguments = [
-                    "/bin/zsh"
-                    "-lc"
-                    "exec ${lib.getExe' pkgs.antigravity-cli "agy"} remote-control serve"
-                  ];
-                  RunAtLoad = true;
-                  KeepAlive.SuccessfulExit = false;
-                  StandardOutPath = "${config.home.homeDirectory}/Library/Logs/antigravity-cli-daemon.log";
-                  StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/antigravity-cli-daemon.log";
-                };
-              };
-            };
+          home-manager.users.mich.my.antigravity.daemons = true;
 
           environment.shells = with pkgs; [
             bashInteractive
